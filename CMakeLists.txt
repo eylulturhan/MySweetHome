@@ -12,6 +12,9 @@ add_subdirectory(devices)
 
 add_executable(MySweetHome
     main.cpp
+    configuration/SmokeDetector.cpp
+    configuration/GasDetector.cpp
+    configuration/DetectorFactory.cpp
 )
 
 target_link_libraries(MySweetHome PRIVATE
