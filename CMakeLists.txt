@@ -17,6 +17,7 @@ add_executable(MySweetHome
     security/Alarm.cpp
     security/Observer.cpp
     security/Notification.cpp
+    security/TimedInput.cpp
 )
 
 target_link_libraries(MySweetHome PRIVATE

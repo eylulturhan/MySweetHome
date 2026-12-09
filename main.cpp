@@ -1,208 +1,105 @@
 
 #include <iostream>
 #include <cassert>
+#include <windows.h>
 
-#include "devices/DeviceCreator.h"
-#include "devices/DeviceManager.h"
-#include "security/Observer.h"
-#include "security/Notification.h"
-
-class TestNotification : public INotificationStrategy {
-private:
-    int count;
-    std::string lastMessage;
-
-public:
-    TestNotification()
-        : count(0) {
-    }
-
-    virtual void send(
-        const std::string& message) {
-
-        ++count;
-        lastMessage = message;
-    }
-
-    virtual std::string getName() const {
-        return "Test";
-    }
-
-    int getCount() const {
-        return count;
-    }
-
-    std::string getLastMessage() const {
-        return lastMessage;
-    }
-};
+#include "security/Alarm.h"
+#include "security/TimedInput.h"
 
 int main() {
     std::cout << "MY SWEET HOME (MSH)"
               << std::endl;
 
-    std::cout << "Notification Strategy Test\n"
+    std::cout << "Timed Input Test\n"
               << std::endl;
 
-    DeviceManager manager;
+    Alarm& alarm = Alarm::getInstance();
 
-    LightCreator creator(
-        "Chandelier", "White", 80);
+    // TEST 1: Waiting duration
 
-    manager.addDevice(creator.createDevice());
-    manager.addDevice(creator.createDevice());
+    DWORD startTime = GetTickCount();
 
-    manager.powerOnByType(LIGHT);
+    TimedInput::waitSeconds(1);
 
-    FailureObserver failureObserver(manager);
+    DWORD elapsed = GetTickCount() - startTime;
 
-    EventSubject subject;
+    assert(elapsed >= 900);
 
-    subject.attach(&failureObserver);
-
-    Device* light = manager.findDevice(LIGHT, 2);
-
-    assert(light != 0);
-
-    DeviceEvent failureEvent(
-        DEVICE_FAILURE,
-        LIGHT,
-        2,
-        "Light 2 failure");
-
-    // TEST 1: SMS Notification
-
-    failureObserver.setStrategy(
-        new SMSNotification());
-
-    assert(failureObserver.getStrategyName()
-           == "SMS");
-
-    subject.notify(failureEvent);
-
-    assert(!light->isActive());
-
-    std::cout << "[PASS] SMS notification and "
-              << "device failure status."
+    std::cout << "[PASS] Waiting duration verified."
               << std::endl;
 
-    // TEST 2: Alarm Notification
+    // TEST 2: Zero timeout
 
-    light->setActive(true);
+    bool zeroTimeout =
+        TimedInput::waitForAcknowledgement(0);
 
-    failureObserver.setStrategy(
-        new AlarmNotification());
+    assert(!zeroTimeout);
 
-    assert(failureObserver.getStrategyName()
-           == "Alarm");
-
-    subject.notify(failureEvent);
-
-    assert(!light->isActive());
-
-    std::cout << "[PASS] Alarm notification."
+    std::cout << "[PASS] Zero timeout handled."
               << std::endl;
 
-    // TEST 3: Log Notification
+    // TEST 3: Manual acknowledgement
 
-    light->setActive(true);
-
-    failureObserver.setStrategy(
-        new LogNotification());
-
-    assert(failureObserver.getStrategyName()
-           == "Log");
-
-    subject.notify(failureEvent);
-
-    assert(!light->isActive());
-
-    std::cout << "[PASS] Log notification."
+    std::cout << "\n--- ACKNOWLEDGEMENT TEST ---"
               << std::endl;
 
-    // TEST 4: Verify actual strategy invocation
-
-    TestNotification* testStrategy =
-        new TestNotification();
-
-    failureObserver.setStrategy(testStrategy);
-
-    subject.notify(failureEvent);
-
-    assert(testStrategy->getCount() == 1);
-
-    assert(testStrategy->getLastMessage()
-           == "Light 2 failure");
-
-    std::cout << "[PASS] Strategy invocation verified."
+    std::cout << "Press Y within 10 seconds."
               << std::endl;
 
-    // TEST 5: Ignore unrelated events
+    alarm.activate();
 
-    light->setActive(true);
+    bool acknowledged =
+        TimedInput::waitForAcknowledgement(10);
 
-    DeviceEvent motionEvent(
-        MOTION_DETECTED,
-        CAMERA,
-        1,
-        "Camera motion detected");
+    alarm.deactivate();
 
-    subject.notify(motionEvent);
+    assert(acknowledged);
+    assert(!alarm.isRinging());
+    assert(alarm.isPoweredOn());
 
-    assert(light->isActive());
-    assert(testStrategy->getCount() == 1);
-
-    std::cout << "[PASS] Unrelated event ignored."
+    std::cout << "[PASS] Alarm acknowledged "
+              << "and silenced."
               << std::endl;
 
-    // TEST 6: Invalid device handling
+    // TEST 4: Timeout test
 
-    DeviceEvent invalidEvent(
-        DEVICE_FAILURE,
-        LIGHT,
-        999,
-        "Unknown device failure");
-
-    subject.notify(invalidEvent);
-
-    assert(testStrategy->getCount() == 1);
-
-    std::cout << "[PASS] Invalid device ignored."
+    std::cout << "\n--- TIMEOUT TEST ---"
               << std::endl;
 
-    // TEST 7: Optional notification
-
-    failureObserver.setStrategy(0);
-
-    assert(failureObserver.getStrategyName()
-           == "None");
-
-    subject.notify(failureEvent);
-
-    assert(!light->isActive());
-
-    std::cout << "[PASS] Optional notification."
+    std::cout << "Do not press any key for 5 seconds."
               << std::endl;
 
-    // TEST 8: Power off failed device
+    alarm.activate();
 
-    bool poweredOff =
-        manager.powerOffDevice(LIGHT, 2);
+    startTime = GetTickCount();
 
-    assert(poweredOff);
-    assert(!light->isPoweredOn());
+    bool acknowledgedBeforeTimeout =
+        TimedInput::waitForAcknowledgement(5);
 
-    std::cout << "[PASS] Failed device powered off."
+    elapsed = GetTickCount() - startTime;
+
+    alarm.deactivate();
+
+    assert(!acknowledgedBeforeTimeout);
+    assert(elapsed >= 4900);
+
+    std::cout << "[PASS] Timeout handled."
               << std::endl;
 
-    std::cout << "\n--- FINAL DEVICE STATUS ---"
+    // TEST 5: Critical alarm remains powered
+
+    assert(alarm.isPoweredOn());
+    assert(!alarm.isRinging());
+
+    std::cout << "[PASS] Alarm remains powered on."
               << std::endl;
 
-    manager.showAllDevices();
+    std::cout << "\n--- FINAL ALARM STATUS ---"
+              << std::endl;
 
-    subject.detach(&failureObserver);
+    alarm.showStatus();
 
-    std::cout << "\nALL 8 NOTIFICATION TESTS PASSED."
+    std::cout << "\nALL 5 TIMED INPUT TESTS PASSED."
               << std::endl;
 
     return 0;
