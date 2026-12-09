@@ -1,0 +1,869 @@
+#include "Menu.h"
+
+#include "../devices/Light.h"
+#include "../devices/Camera.h"
+#include "../devices/DeviceCreator.h"
+#include "../configuration/LightAdapter.h"
+
+#include <iostream>
+#include <sstream>
+#include <cctype>
+
+// Constructor
+
+Menu::Menu(SmartHome& smartHome)
+    : home(smartHome) {
+}
+
+// Input helpers
+
+std::string Menu::readString(
+    const std::string& prompt) {
+
+    std::string input;
+
+    std::cout << prompt;
+
+    if (!std::getline(std::cin, input)) {
+        home.shutdown();
+        return "";
+    }
+
+    return input;
+}
+
+int Menu::readInt(
+    const std::string& prompt) {
+
+    while (home.isRunning()) {
+
+        std::string input = readString(prompt);
+
+        std::istringstream stream(input);
+
+        int value;
+        char extra;
+
+        if ((stream >> value) &&
+            !(stream >> extra)) {
+
+            return value;
+        }
+
+        if (home.isRunning()) {
+            std::cout << "Invalid number."
+                      << std::endl;
+        }
+    }
+
+    return 0;
+}
+
+char Menu::readChoice(
+    const std::string& prompt) {
+
+    while (home.isRunning()) {
+
+        std::string input = readString(prompt);
+
+        std::istringstream stream(input);
+
+        char choice;
+        char extra;
+
+        if ((stream >> choice) &&
+            !(stream >> extra)) {
+
+            return static_cast<char>(
+                std::toupper(
+                    static_cast<unsigned char>(
+                        choice)));
+        }
+
+        if (home.isRunning()) {
+            std::cout << "Invalid choice."
+                      << std::endl;
+        }
+    }
+
+    return '\0';
+}
+
+bool Menu::readYesNo(
+    const std::string& prompt) {
+
+    while (home.isRunning()) {
+
+        char choice = readChoice(prompt);
+
+        if (choice == 'Y') {
+            return true;
+        }
+
+        if (choice == 'N') {
+            return false;
+        }
+
+        if (home.isRunning()) {
+            std::cout << "Please enter Y or N."
+                      << std::endl;
+        }
+    }
+
+    return false;
+}
+
+// Main menu
+
+void Menu::showMainMenu() const {
+
+    std::cout << "\n==================================="
+              << std::endl;
+
+    std::cout << "        MY SWEET HOME (MSH)"
+              << std::endl;
+
+    std::cout << "==================================="
+              << std::endl;
+
+    std::cout << "Current Mode  : "
+              << home.getCurrentModeName()
+              << std::endl;
+
+    std::cout << "Current State : "
+              << home.getCurrentStateName()
+              << std::endl;
+
+    std::cout << "Security      : "
+              << (home.isSecurityEnabled()
+                  ? "ENABLED" : "DISABLED")
+              << std::endl;
+
+    std::cout << "\n1. Show System Status"
+              << "\n2. Add Device"
+              << "\n3. Remove Device"
+              << "\n4. Power On Device"
+              << "\n5. Power Off Device"
+              << "\n6. Change Mode"
+              << "\n7. Change State"
+              << "\n8. Manual"
+              << "\n9. About"
+              << "\n10. Shutdown"
+              << std::endl;
+
+    std::cout << "==================================="
+              << std::endl;
+}
+
+// Main application loop
+
+void Menu::run() {
+
+    while (home.isRunning()) {
+
+        showMainMenu();
+
+        int choice =
+            readInt("Enter your choice: ");
+
+        if (!home.isRunning()) {
+            break;
+        }
+
+        switch (choice) {
+
+            case 1:
+                home.showStatus();
+                break;
+
+            case 2:
+                addDeviceMenu();
+                break;
+
+            case 3:
+                removeDeviceMenu();
+                break;
+
+            case 4:
+                powerOnMenu();
+                break;
+
+            case 5:
+                powerOffMenu();
+                break;
+
+            case 6:
+                modeMenu();
+                break;
+
+            case 7:
+                stateMenu();
+                break;
+
+            case 8:
+                showManual();
+                break;
+
+            case 9:
+                showAbout();
+                break;
+
+            case 10:
+                home.shutdown();
+                break;
+
+            default:
+                std::cout << "Invalid menu option."
+                          << std::endl;
+        }
+    }
+}
+
+// Add device menu
+
+void Menu::addDeviceMenu() {
+
+    std::cout << "\n--- ADD DEVICE ---"
+              << "\nL. Light"
+              << "\nD. Smoke and Gas Detectors"
+              << "\nC. Camera"
+              << "\nT. Television"
+              << "\nB. Back"
+              << std::endl;
+
+    char choice =
+        readChoice("Select device type: ");
+
+    switch (choice) {
+
+        case 'L':
+            addLights();
+            break;
+
+        case 'D':
+            addDetectors();
+            break;
+
+        case 'C':
+            addCameras();
+            break;
+
+        case 'T':
+            addTV();
+            break;
+
+        case 'B':
+            return;
+
+        default:
+            if (home.isRunning()) {
+                std::cout << "Invalid device type."
+                          << std::endl;
+            }
+    }
+}
+
+// Add lights
+
+void Menu::addLights() {
+
+    int quantity =
+        readInt("Number of lights: ");
+
+    if (quantity <= 0) {
+        std::cout << "Invalid quantity."
+                  << std::endl;
+        return;
+    }
+
+    bool copyConfiguration = false;
+
+    if (quantity > 1) {
+
+        copyConfiguration = readYesNo(
+            "Copy configuration? (Y/N): ");
+    }
+
+    int configurations =
+        copyConfiguration ? 1 : quantity;
+
+    for (int i = 0;
+         i < configurations && home.isRunning();
+         ++i) {
+
+        std::cout << "\n--- LIGHT CONFIGURATION ---"
+                  << std::endl;
+
+        std::string name =
+            readString("Light name: ");
+
+        std::string color =
+            readString("Light color: ");
+
+        int illumination =
+            readInt("Illumination (0-100): ");
+
+        while (home.isRunning() &&
+               (illumination < 0 ||
+                illumination > 100)) {
+
+            illumination = readInt(
+                "Enter a value between 0 and 100: ");
+        }
+
+        char lightType =
+            readChoice(
+                "Standard (S), Smart (M), Chinese (C): ");
+
+        while (home.isRunning() &&
+               lightType != 'S' &&
+               lightType != 'M' &&
+               lightType != 'C') {
+
+            lightType = readChoice(
+                "Please enter S, M or C: ");
+        }
+
+        if (!home.isRunning()) {
+            return;
+        }
+
+        Device* prototype = 0;
+
+        if (lightType == 'C') {
+
+            prototype = new LightAdapter(
+                name, color, illumination);
+        }
+        else {
+
+            LightCreator creator(
+                name,
+                color,
+                illumination,
+                lightType == 'M');
+
+            prototype = creator.createDevice();
+        }
+
+        if (copyConfiguration) {
+
+            std::vector<int> ids =
+                home.cloneDevices(
+                    *prototype, quantity);
+
+            delete prototype;
+
+            std::cout << ids.size()
+                      << " lights added."
+                      << std::endl;
+        }
+        else {
+
+            int id = home.addDevice(prototype);
+
+            if (id > 0) {
+
+                std::cout << "Light " << id
+                          << " added."
+                          << std::endl;
+            }
+        }
+    }
+}
+
+// Add cameras
+
+void Menu::addCameras() {
+
+    int quantity =
+        readInt("Number of cameras: ");
+
+    if (quantity <= 0) {
+
+        std::cout << "Invalid quantity."
+                  << std::endl;
+
+        return;
+    }
+
+    bool copyConfiguration = false;
+
+    if (quantity > 1) {
+
+        copyConfiguration = readYesNo(
+            "Copy configuration? (Y/N): ");
+    }
+
+    int configurations =
+        copyConfiguration ? 1 : quantity;
+
+    for (int i = 0;
+         i < configurations && home.isRunning();
+         ++i) {
+
+        std::cout << "\n--- CAMERA CONFIGURATION ---"
+                  << std::endl;
+
+        std::string name =
+            readString("Camera name: ");
+
+        std::string resolution =
+            readString("Resolution: ");
+
+        int fps =
+            readInt("FPS: ");
+
+        while (home.isRunning() && fps <= 0) {
+            fps = readInt("Enter a positive FPS: ");
+        }
+
+        bool motionDetection =
+            readYesNo(
+                "Enable motion detection? (Y/N): ");
+
+        bool nightVision =
+            readYesNo(
+                "Enable night vision? (Y/N): ");
+
+        if (!home.isRunning()) {
+            return;
+        }
+
+        CameraCreator creator(
+            name,
+            resolution,
+            fps,
+            motionDetection,
+            nightVision);
+
+        Device* prototype =
+            creator.createDevice();
+
+        if (copyConfiguration) {
+
+            std::vector<int> ids =
+                home.cloneDevices(
+                    *prototype, quantity);
+
+            delete prototype;
+
+            std::cout << ids.size()
+                      << " cameras added."
+                      << std::endl;
+        }
+        else {
+
+            int id = home.addDevice(prototype);
+
+            if (id > 0) {
+
+                std::cout << "Camera " << id
+                          << " added."
+                          << std::endl;
+            }
+        }
+    }
+}
+
+// Add television
+
+void Menu::addTV() {
+
+    std::cout << "\n--- TELEVISION CONFIGURATION ---"
+              << "\nS. Samsung"
+              << "\nL. LG"
+              << "\nB. Back"
+              << std::endl;
+
+    char choice =
+        readChoice("Select TV brand: ");
+
+    if (!home.isRunning() || choice == 'B') {
+        return;
+    }
+
+    std::string brand;
+
+    if (choice == 'S') {
+        brand = "Samsung";
+    }
+    else if (choice == 'L') {
+        brand = "LG";
+    }
+    else {
+
+        std::cout << "Invalid TV brand."
+                  << std::endl;
+
+        return;
+    }
+
+    TVCreator creator(brand);
+
+    int id = home.addDevice(
+        creator.createDevice());
+
+    if (id > 0) {
+
+        std::cout << "TV " << id
+                  << " added."
+                  << std::endl;
+    }
+}
+
+// Add detector family
+
+void Menu::addDetectors() {
+
+    std::string name =
+        readString("Detector family name: ");
+
+    if (!home.isRunning()) {
+        return;
+    }
+
+    home.addDetectors(name);
+
+    std::cout << "Smoke and gas detectors added."
+              << std::endl;
+}
+
+// Device type selection
+
+bool Menu::selectDeviceType(
+    DeviceType& type,
+    bool includeSound) {
+
+    std::cout << "\nL. Light"
+              << "\nD. Smoke and Gas Detectors"
+              << "\nC. Camera"
+              << "\nT. Television";
+
+    if (includeSound) {
+        std::cout << "\nS. Sound System";
+    }
+
+    std::cout << "\nB. Back"
+              << std::endl;
+
+    char choice =
+        readChoice("Select device type: ");
+
+    switch (choice) {
+
+        case 'L':
+            type = LIGHT;
+            return true;
+
+        case 'D':
+            type = SMOKE_DETECTOR;
+            return true;
+
+        case 'C':
+            type = CAMERA;
+            return true;
+
+        case 'T':
+            type = TV;
+            return true;
+
+        case 'S':
+            if (includeSound) {
+                type = SOUND_SYSTEM;
+                return true;
+            }
+            break;
+
+        case 'B':
+            return false;
+    }
+
+    if (home.isRunning()) {
+        std::cout << "Invalid device type."
+                  << std::endl;
+    }
+
+    return false;
+}
+
+// Remove devices
+
+void Menu::removeDeviceMenu() {
+
+    std::cout << "\n--- REMOVE DEVICE ---"
+              << std::endl;
+
+    DeviceType type;
+
+    if (!selectDeviceType(type, false)) {
+        return;
+    }
+
+    home.showDevicesByType(type);
+
+    int id =
+        readInt("Enter device ID: ");
+
+    if (!home.isRunning()) {
+        return;
+    }
+
+    bool removed = false;
+
+    if (type == SMOKE_DETECTOR) {
+
+        bool smokeRemoved =
+            home.removeDevice(SMOKE_DETECTOR, id);
+
+        bool gasRemoved =
+            home.removeDevice(GAS_DETECTOR, id);
+
+        removed = smokeRemoved || gasRemoved;
+    }
+    else {
+
+        removed =
+            home.removeDevice(type, id);
+    }
+
+    if (removed) {
+
+        std::cout << "Device removed successfully."
+                  << std::endl;
+    }
+    else {
+
+        std::cout << "Device could not be removed."
+                  << std::endl;
+    }
+}
+
+// Power on
+
+void Menu::powerOnMenu() {
+
+    std::cout << "\n--- POWER ON DEVICE ---"
+              << std::endl;
+
+    DeviceType type;
+
+    if (!selectDeviceType(type, true)) {
+        return;
+    }
+
+    home.showDevicesByType(type);
+
+    int id = (type == SOUND_SYSTEM)
+        ? 1
+        : readInt("Enter device ID: ");
+
+    if (!home.isRunning()) {
+        return;
+    }
+
+    bool result;
+
+    if (type == SMOKE_DETECTOR) {
+
+        bool smokeOn =
+            home.powerOnDevice(SMOKE_DETECTOR, id);
+
+        bool gasOn =
+            home.powerOnDevice(GAS_DETECTOR, id);
+
+        result = smokeOn && gasOn;
+    }
+    else {
+
+        result =
+            home.powerOnDevice(type, id);
+    }
+
+    std::cout << (result
+        ? "Device powered on."
+        : "Device could not be powered on.")
+        << std::endl;
+}
+
+// Power off
+
+void Menu::powerOffMenu() {
+
+    std::cout << "\n--- POWER OFF DEVICE ---"
+              << std::endl;
+
+    DeviceType type;
+
+    if (!selectDeviceType(type, true)) {
+        return;
+    }
+
+    if (type == SMOKE_DETECTOR) {
+
+        std::cout << "Critical detectors cannot "
+                  << "be powered off."
+                  << std::endl;
+
+        return;
+    }
+
+    home.showDevicesByType(type);
+
+    int id = (type == SOUND_SYSTEM)
+        ? 1
+        : readInt("Enter device ID: ");
+
+    if (!home.isRunning()) {
+        return;
+    }
+
+    bool result =
+        home.powerOffDevice(type, id);
+
+    std::cout << (result
+        ? "Device powered off."
+        : "Device could not be powered off.")
+        << std::endl;
+}
+
+// Change mode
+
+void Menu::modeMenu() {
+
+    std::cout << "\n--- CHANGE MODE ---"
+              << "\nN. Normal"
+              << "\nE. Evening"
+              << "\nP. Party"
+              << "\nC. Cinema"
+              << "\nB. Back"
+              << std::endl;
+
+    char choice =
+        readChoice("Select mode: ");
+
+    if (!home.isRunning() || choice == 'B') {
+        return;
+    }
+
+    if (!home.changeMode(choice)) {
+
+        std::cout << "Invalid mode."
+                  << std::endl;
+    }
+}
+
+// Change state
+
+void Menu::stateMenu() {
+
+    std::cout << "\n--- CHANGE STATE ---"
+              << "\nN. Normal"
+              << "\nH. High Performance"
+              << "\nL. Low Power"
+              << "\nS. Sleep"
+              << "\nP. Previous"
+              << "\nF. Next"
+              << "\nB. Back"
+              << std::endl;
+
+    char choice =
+        readChoice("Select state: ");
+
+    if (!home.isRunning()) {
+        return;
+    }
+
+    switch (choice) {
+
+        case 'N':
+            home.changeState(NORMAL_STATE);
+            break;
+
+        case 'H':
+            home.changeState(
+                HIGH_PERFORMANCE_STATE);
+            break;
+
+        case 'L':
+            home.changeState(LOW_POWER_STATE);
+            break;
+
+        case 'S':
+            home.changeState(SLEEP_STATE);
+            break;
+
+        case 'P':
+            home.previousState();
+            break;
+
+        case 'F':
+            home.nextState();
+            break;
+
+        case 'B':
+            return;
+
+        default:
+            std::cout << "Invalid state."
+                      << std::endl;
+    }
+}
+
+// User manual
+
+void Menu::showManual() const {
+
+    std::cout << "\n--- USER MANUAL ---"
+
+              << "\n1. View system and device status."
+
+              << "\n2. Add lights, cameras, TVs "
+              << "and detector families."
+
+              << "\n3. Remove devices using their IDs."
+
+              << "\n4. Power on selected devices."
+
+              << "\n5. Power off selected devices."
+
+              << "\n6. Select a home operating mode."
+
+              << "\n7. Change or restore system states."
+
+              << "\n8. Display this manual."
+
+              << "\n9. Display project information."
+
+              << "\n10. Safely shut down the system."
+
+              << "\n\nCritical devices cannot "
+              << "be powered off."
+
+              << "\nDevice IDs are assigned automatically."
+
+              << std::endl;
+}
+
+// About
+
+void Menu::showAbout() const {
+
+    std::cout << "\n--- ABOUT ---"
+
+              << "\nProject: My Sweet Home (MSH)"
+
+              << "\nVersion: 1.0"
+
+              << "\nCourse: CENG 464"
+
+              << "\nDesign Patterns with C++"
+
+              << "\nLanguage: C++98"
+
+              << "\nOSTIM Technical University"
+
+              << "\nSmart Home Management Simulation"
+
+              << std::endl;
+}

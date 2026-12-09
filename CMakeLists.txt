@@ -17,6 +17,7 @@ add_executable(MySweetHome
     main.cpp
     core/Logger.cpp
     core/SmartHome.cpp
+    core/Menu.cpp
 )
 
 target_link_libraries(MySweetHome PRIVATE
