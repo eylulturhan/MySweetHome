@@ -4,156 +4,103 @@
 
 #include "devices/DeviceManager.h"
 #include "devices/DeviceCreator.h"
-#include "devices/Camera.h"
 
-#include "security/Observer.h"
 #include "security/Alarm.h"
-#include "security/SecuritySystem.h"
+#include "security/EmergencyHandler.h"
 
 int main() {
+
     std::cout << "MY SWEET HOME (MSH)"
               << std::endl;
 
-    std::cout << "Security System Test\n"
+    std::cout << "Chain of Responsibility Test\n"
               << std::endl;
 
     DeviceManager manager;
 
-    LightCreator lightCreator(
+    LightCreator creator(
         "Chandelier", "White", 80);
 
-    CameraCreator cameraCreator(
-        "Security Camera",
-        "1080p", 24, true, true);
+    manager.addDevice(creator.createDevice());
+    manager.addDevice(creator.createDevice());
 
-    manager.addDevice(
-        lightCreator.createDevice());
+    AlarmHandler alarmHandler(10);
 
-    manager.addDevice(
-        lightCreator.createDevice());
+    BlinkingLightHandler lightHandler(
+        manager, 10);
 
-    manager.addDevice(
-        cameraCreator.createDevice());
+    FireStationHandler fireHandler;
 
-    manager.powerOnByType(CAMERA);
-    manager.powerOffByType(LIGHT);
+    alarmHandler.setNext(&lightHandler);
 
-    SecuritySystem security(manager);
+    lightHandler.setNext(&fireHandler);
 
-    EventSubject subject;
+    // TEST 1: Acknowledgement during alarm
 
-    subject.attach(&security);
-
-    DeviceEvent motionEvent(
-        MOTION_DETECTED,
-        CAMERA,
-        1,
-        "Camera 1 detected motion.");
-
-    // TEST 1: Initial security status
-
-    assert(!security.isEnabled());
-
-    std::cout << "[PASS] Initial security status."
+    std::cout << "\n--- TEST 1 ---"
               << std::endl;
 
-    // TEST 2: Disabled security system
-
-    subject.notify(motionEvent);
-
-    assert(security.getResponseCount() == 0);
-
-    std::cout << "[PASS] Disabled security ignored motion."
+    std::cout << "Press Y during the alarm."
               << std::endl;
 
-    // TEST 3: Enable security
+    alarmHandler.handle();
 
-    security.enable();
-
-    assert(security.isEnabled());
-
-    std::cout << "[PASS] Security system enabled."
-              << std::endl;
-
-    // TEST 4: Invalid camera
-
-    DeviceEvent invalidEvent(
-        MOTION_DETECTED,
-        CAMERA,
-        999,
-        "Invalid camera motion.");
-
-    subject.notify(invalidEvent);
-
-    assert(security.getResponseCount() == 0);
-
-    std::cout << "[PASS] Invalid camera ignored."
-              << std::endl;
-
-    // TEST 5: Powered off camera
-
-    manager.powerOffDevice(CAMERA, 1);
-
-    subject.notify(motionEvent);
-
-    assert(security.getResponseCount() == 0);
-
-    manager.powerOnDevice(CAMERA, 1);
-
-    std::cout << "[PASS] Powered off camera ignored."
-              << std::endl;
-
-    // TEST 6: Inactive camera
-
-    Device* camera =
-        manager.findDevice(CAMERA, 1);
-
-    assert(camera != 0);
-
-    camera->setActive(false);
-
-    subject.notify(motionEvent);
-
-    assert(security.getResponseCount() == 0);
-
-    camera->setActive(true);
-
-    std::cout << "[PASS] Inactive camera ignored."
-              << std::endl;
-
-    // TEST 7: Complete security response
-
-    std::cout << "\n--- MOTION RESPONSE TEST ---"
-              << std::endl;
-
-    subject.notify(motionEvent);
-
-    assert(security.getResponseCount() == 1);
+    assert(fireHandler.getCallCount() == 0);
 
     assert(!Alarm::getInstance().isRinging());
+
     assert(Alarm::getInstance().isPoweredOn());
 
-    assert(manager.findDevice(LIGHT, 1)
-           ->isPoweredOn());
-
-    assert(manager.findDevice(LIGHT, 2)
-           ->isPoweredOn());
-
-    std::cout << "[PASS] Security response completed."
+    std::cout << "[PASS] Alarm acknowledged."
               << std::endl;
 
-    // TEST 8: Disable security
+    // TEST 2: Acknowledgement during blinking
 
-    security.disable();
-
-    subject.notify(motionEvent);
-
-    assert(security.getResponseCount() == 1);
-
-    std::cout << "[PASS] Security system disabled."
+    std::cout << "\n--- TEST 2 ---"
               << std::endl;
 
-    subject.detach(&security);
+    std::cout << "Do not press Y during the alarm."
+              << std::endl;
+
+    std::cout << "Press Y when the lights start blinking."
+              << std::endl;
+
+    alarmHandler.handle();
+
+    assert(fireHandler.getCallCount() == 0);
+
+    assert(!manager.findDevice(LIGHT, 1)
+            ->isPoweredOn());
+
+    assert(!manager.findDevice(LIGHT, 2)
+            ->isPoweredOn());
+
+    std::cout << "[PASS] Blinking acknowledgement."
+              << std::endl;
+
+    // TEST 3: Complete emergency chain
+
+    std::cout << "\n--- TEST 3 ---"
+              << std::endl;
+
+    std::cout << "Do not press any key."
+              << std::endl;
+
+    alarmHandler.handle();
+
+    assert(fireHandler.getCallCount() == 1);
+
+    std::cout << "[PASS] Emergency chain completed."
+              << std::endl;
+
+    // TEST 4: Final alarm status
+
+    assert(Alarm::getInstance().isPoweredOn());
+
+    assert(!Alarm::getInstance().isRinging());
+
+    std::cout << "[PASS] Final alarm status."
+              << std::endl;
 
     std::cout << "\n--- FINAL DEVICE STATUS ---"
               << std::endl;
@@ -162,7 +109,7 @@ int main() {
 
     Alarm::getInstance().showStatus();
 
-    std::cout << "\nALL 8 SECURITY TESTS PASSED."
+    std::cout << "\nALL 4 EMERGENCY CHAIN TESTS PASSED."
               << std::endl;
 
     return 0;
