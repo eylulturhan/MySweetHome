@@ -1,168 +1,230 @@
 
 #include <iostream>
-#include <fstream>
 #include <cassert>
 #include <cstdio>
-#include <string>
 
-#include "core/Logger.h"
+#include "core/SmartHome.h"
+#include "devices/Light.h"
+#include "devices/Camera.h"
 
 int main() {
 
     std::cout << "MY SWEET HOME (MSH)"
               << std::endl;
 
-    std::cout << "Logger Test\n"
+    std::cout << "Facade Integration Test\n"
               << std::endl;
 
-    const std::string testFile = "LoggerTest.log";
+    std::remove("IntegrationTest.log");
 
-    std::remove(testFile.c_str());
+    SmartHome home("IntegrationTest.log");
 
-    Logger logger(testFile);
+    // TEST 1: System startup
 
-    // TEST 1: Initial status
+    bool started = home.start();
 
-    assert(!logger.isOpen());
+    assert(started);
+    assert(home.isRunning());
 
-    std::cout << "[PASS] Initial logger status."
+    assert(home.getCurrentModeName() == "Normal");
+    assert(home.getCurrentStateName() == "Normal");
+
+    assert(home.getDeviceCount() == 2);
+
+    std::cout << "[PASS] System startup."
               << std::endl;
 
-    // TEST 2: Open log file
+    // TEST 2: Prototype integration
 
-    bool opened = logger.open();
+    StandardLight lightPrototype(
+        "Chandelier", "White", 80);
 
-    assert(opened);
-    assert(logger.isOpen());
+    std::vector<int> lightIds =
+        home.cloneDevices(lightPrototype, 10);
 
-    std::cout << "[PASS] Log file opened."
+    assert(lightIds.size() == 10);
+
+    assert(home.findDevice(LIGHT, 1)
+           ->isPoweredOn());
+
+    std::cout << "[PASS] Prototype integration."
               << std::endl;
 
-    // TEST 3: Write records
+    // TEST 3: Camera integration
 
-    logger.log("System started.");
-    logger.log("Light 1 added.");
-    logger.log("Mode changed to Party.");
+    NightVisionCamera cameraPrototype(
+        "Security Camera", "1080p", 24, true);
 
-    logger.close();
+    std::vector<int> cameraIds =
+        home.cloneDevices(cameraPrototype, 4);
 
-    std::ifstream input(testFile.c_str());
+    assert(cameraIds.size() == 4);
 
-    assert(input.is_open());
+    assert(home.findDevice(CAMERA, 1)
+           ->isPoweredOn());
 
-    std::string line;
-    int lineCount = 0;
-
-    while (std::getline(input, line)) {
-        ++lineCount;
-    }
-
-    input.close();
-
-    assert(lineCount == 3);
-
-    std::cout << "[PASS] Log records written."
+    std::cout << "[PASS] Camera integration."
               << std::endl;
 
-    // TEST 4: Closed file status
+    // TEST 4: Abstract Factory integration
 
-    assert(!logger.isOpen());
+    home.addDetectors("S&G Detector");
 
-    std::cout << "[PASS] Log file closed."
+    assert(home.findDevice(
+        SMOKE_DETECTOR, 1) != 0);
+
+    assert(home.findDevice(
+        GAS_DETECTOR, 1) != 0);
+
+    std::cout << "[PASS] Abstract Factory integration."
               << std::endl;
 
-    // TEST 5: Persistent logging
+    // TEST 5: TV integration
 
-    bool reopened = logger.open();
+    TVCreator tvCreator("Samsung");
 
-    assert(reopened);
+    int tvId = home.addDevice(
+        tvCreator.createDevice());
 
-    logger.log("System shutdown.");
+    assert(tvId == 1);
 
-    logger.close();
+    assert(!home.findDevice(TV, 1)
+            ->isPoweredOn());
 
-    input.clear();
-
-    input.open(testFile.c_str());
-
-    lineCount = 0;
-
-    while (std::getline(input, line)) {
-        ++lineCount;
-    }
-
-    input.close();
-
-    assert(lineCount == 4);
-
-    std::cout << "[PASS] Previous logs preserved."
+    std::cout << "[PASS] TV integration."
               << std::endl;
 
-    // TEST 6: Timestamp verification
+    // TEST 6: Mode integration
 
-    input.clear();
+    home.changeMode('P');
 
-    input.open(testFile.c_str());
+    assert(home.getCurrentModeName()
+           == "Party");
 
-    std::getline(input, line);
+    assert(home.findDevice(SOUND_SYSTEM, 1)
+           ->isPoweredOn());
 
-    assert(!line.empty());
-    assert(line[0] == '[');
+    home.changeMode('E');
 
-    assert(line.find("System started.")
-           != std::string::npos);
+    assert(!home.findDevice(LIGHT, 1)
+            ->isPoweredOn());
 
-    input.close();
+    assert(!home.findDevice(SOUND_SYSTEM, 1)
+            ->isPoweredOn());
 
-    std::cout << "[PASS] Timestamp and message verified."
+    std::cout << "[PASS] Mode integration."
               << std::endl;
 
-    // TEST 7: Automatic file closure
+    // TEST 7: Memento integration
 
-    {
-        Logger temporaryLogger(testFile);
+    home.changeState(SLEEP_STATE);
 
-        bool result = temporaryLogger.open();
+    home.changeState(HIGH_PERFORMANCE_STATE);
 
-        assert(result);
+    bool previous = home.previousState();
 
-        temporaryLogger.log(
-            "Automatic closure test.");
-    }
+    assert(previous);
 
-    input.clear();
+    assert(home.getCurrentStateName()
+           == "Sleep");
 
-    input.open(testFile.c_str());
+    assert(home.getCurrentModeName()
+           == "Evening");
 
-    lineCount = 0;
-
-    while (std::getline(input, line)) {
-        ++lineCount;
-    }
-
-    input.close();
-
-    assert(lineCount == 5);
-
-    std::cout << "[PASS] Automatic file closure."
+    std::cout << "[PASS] State integration."
               << std::endl;
 
-    std::cout << "\n--- LOG FILE CONTENT ---"
+    // TEST 8: Failure integration
+
+    home.setNotification('S');
+
+    bool failed =
+        home.simulateFailure(LIGHT, 2);
+
+    assert(failed);
+
+    assert(!home.findDevice(LIGHT, 2)
+            ->isActive());
+
+    std::cout << "[PASS] Failure integration."
               << std::endl;
 
-    input.clear();
+    // TEST 9: Device removal
 
-    input.open(testFile.c_str());
+    bool removed2 =
+        home.removeDevice(LIGHT, 2);
 
-    while (std::getline(input, line)) {
+    bool removed6 =
+        home.removeDevice(LIGHT, 6);
 
-        std::cout << line
-                  << std::endl;
-    }
+    assert(removed2);
+    assert(removed6);
 
-    input.close();
+    assert(home.findDevice(LIGHT, 2) == 0);
 
-    std::cout << "\nALL 7 LOGGER TESTS PASSED."
+    std::cout << "[PASS] Device removal."
+              << std::endl;
+
+    // TEST 10: Adapter integration
+
+    int adapterId = home.addDevice(
+        new LightAdapter(
+            "Chinese Light", "White", 80));
+
+    assert(adapterId == 11);
+
+    bool poweredOn =
+        home.powerOnDevice(LIGHT, 11);
+
+    assert(poweredOn);
+
+    LightAdapter* adapter =
+        dynamic_cast<LightAdapter*>(
+            home.findDevice(LIGHT, 11));
+
+    assert(adapter != 0);
+    assert(adapter->isConnectorActive());
+
+    std::cout << "[PASS] Adapter integration."
+              << std::endl;
+
+    // TEST 11: Security management
+
+    home.enableSecurity();
+
+    assert(home.isSecurityEnabled());
+
+    home.disableSecurity();
+
+    assert(!home.isSecurityEnabled());
+
+    std::cout << "[PASS] Security management."
+              << std::endl;
+
+    // TEST 12: Critical device protection
+
+    home.powerOffDevice(SMOKE_DETECTOR, 1);
+
+    assert(home.findDevice(SMOKE_DETECTOR, 1)
+           ->isPoweredOn());
+
+    assert(Alarm::getInstance().isPoweredOn());
+
+    std::cout << "[PASS] Critical device protection."
+              << std::endl;
+
+    home.showStatus();
+
+    // TEST 13: System shutdown
+
+    home.shutdown();
+
+    assert(!home.isRunning());
+
+    std::cout << "[PASS] System shutdown."
+              << std::endl;
+
+    std::cout << "\nALL 13 FACADE TESTS PASSED."
               << std::endl;
 
     return 0;
