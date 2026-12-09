@@ -1,105 +1,168 @@
 
 #include <iostream>
 #include <cassert>
-#include <windows.h>
 
+#include "devices/DeviceManager.h"
+#include "devices/DeviceCreator.h"
+#include "devices/Camera.h"
+
+#include "security/Observer.h"
 #include "security/Alarm.h"
-#include "security/TimedInput.h"
+#include "security/SecuritySystem.h"
 
 int main() {
     std::cout << "MY SWEET HOME (MSH)"
               << std::endl;
 
-    std::cout << "Timed Input Test\n"
+    std::cout << "Security System Test\n"
               << std::endl;
 
-    Alarm& alarm = Alarm::getInstance();
+    DeviceManager manager;
 
-    // TEST 1: Waiting duration
+    LightCreator lightCreator(
+        "Chandelier", "White", 80);
 
-    DWORD startTime = GetTickCount();
+    CameraCreator cameraCreator(
+        "Security Camera",
+        "1080p", 24, true, true);
 
-    TimedInput::waitSeconds(1);
+    manager.addDevice(
+        lightCreator.createDevice());
 
-    DWORD elapsed = GetTickCount() - startTime;
+    manager.addDevice(
+        lightCreator.createDevice());
 
-    assert(elapsed >= 900);
+    manager.addDevice(
+        cameraCreator.createDevice());
 
-    std::cout << "[PASS] Waiting duration verified."
+    manager.powerOnByType(CAMERA);
+    manager.powerOffByType(LIGHT);
+
+    SecuritySystem security(manager);
+
+    EventSubject subject;
+
+    subject.attach(&security);
+
+    DeviceEvent motionEvent(
+        MOTION_DETECTED,
+        CAMERA,
+        1,
+        "Camera 1 detected motion.");
+
+    // TEST 1: Initial security status
+
+    assert(!security.isEnabled());
+
+    std::cout << "[PASS] Initial security status."
               << std::endl;
 
-    // TEST 2: Zero timeout
+    // TEST 2: Disabled security system
 
-    bool zeroTimeout =
-        TimedInput::waitForAcknowledgement(0);
+    subject.notify(motionEvent);
 
-    assert(!zeroTimeout);
+    assert(security.getResponseCount() == 0);
 
-    std::cout << "[PASS] Zero timeout handled."
+    std::cout << "[PASS] Disabled security ignored motion."
               << std::endl;
 
-    // TEST 3: Manual acknowledgement
+    // TEST 3: Enable security
 
-    std::cout << "\n--- ACKNOWLEDGEMENT TEST ---"
+    security.enable();
+
+    assert(security.isEnabled());
+
+    std::cout << "[PASS] Security system enabled."
               << std::endl;
 
-    std::cout << "Press Y within 10 seconds."
+    // TEST 4: Invalid camera
+
+    DeviceEvent invalidEvent(
+        MOTION_DETECTED,
+        CAMERA,
+        999,
+        "Invalid camera motion.");
+
+    subject.notify(invalidEvent);
+
+    assert(security.getResponseCount() == 0);
+
+    std::cout << "[PASS] Invalid camera ignored."
               << std::endl;
 
-    alarm.activate();
+    // TEST 5: Powered off camera
 
-    bool acknowledged =
-        TimedInput::waitForAcknowledgement(10);
+    manager.powerOffDevice(CAMERA, 1);
 
-    alarm.deactivate();
+    subject.notify(motionEvent);
 
-    assert(acknowledged);
-    assert(!alarm.isRinging());
-    assert(alarm.isPoweredOn());
+    assert(security.getResponseCount() == 0);
 
-    std::cout << "[PASS] Alarm acknowledged "
-              << "and silenced."
+    manager.powerOnDevice(CAMERA, 1);
+
+    std::cout << "[PASS] Powered off camera ignored."
               << std::endl;
 
-    // TEST 4: Timeout test
+    // TEST 6: Inactive camera
 
-    std::cout << "\n--- TIMEOUT TEST ---"
+    Device* camera =
+        manager.findDevice(CAMERA, 1);
+
+    assert(camera != 0);
+
+    camera->setActive(false);
+
+    subject.notify(motionEvent);
+
+    assert(security.getResponseCount() == 0);
+
+    camera->setActive(true);
+
+    std::cout << "[PASS] Inactive camera ignored."
               << std::endl;
 
-    std::cout << "Do not press any key for 5 seconds."
+    // TEST 7: Complete security response
+
+    std::cout << "\n--- MOTION RESPONSE TEST ---"
               << std::endl;
 
-    alarm.activate();
+    subject.notify(motionEvent);
 
-    startTime = GetTickCount();
+    assert(security.getResponseCount() == 1);
 
-    bool acknowledgedBeforeTimeout =
-        TimedInput::waitForAcknowledgement(5);
+    assert(!Alarm::getInstance().isRinging());
+    assert(Alarm::getInstance().isPoweredOn());
 
-    elapsed = GetTickCount() - startTime;
+    assert(manager.findDevice(LIGHT, 1)
+           ->isPoweredOn());
 
-    alarm.deactivate();
+    assert(manager.findDevice(LIGHT, 2)
+           ->isPoweredOn());
 
-    assert(!acknowledgedBeforeTimeout);
-    assert(elapsed >= 4900);
-
-    std::cout << "[PASS] Timeout handled."
+    std::cout << "[PASS] Security response completed."
               << std::endl;
 
-    // TEST 5: Critical alarm remains powered
+    // TEST 8: Disable security
 
-    assert(alarm.isPoweredOn());
-    assert(!alarm.isRinging());
+    security.disable();
 
-    std::cout << "[PASS] Alarm remains powered on."
+    subject.notify(motionEvent);
+
+    assert(security.getResponseCount() == 1);
+
+    std::cout << "[PASS] Security system disabled."
               << std::endl;
 
-    std::cout << "\n--- FINAL ALARM STATUS ---"
+    subject.detach(&security);
+
+    std::cout << "\n--- FINAL DEVICE STATUS ---"
               << std::endl;
 
-    alarm.showStatus();
+    manager.showAllDevices();
 
-    std::cout << "\nALL 5 TIMED INPUT TESTS PASSED."
+    Alarm::getInstance().showStatus();
+
+    std::cout << "\nALL 8 SECURITY TESTS PASSED."
               << std::endl;
 
     return 0;
