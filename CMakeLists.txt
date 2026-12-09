@@ -13,6 +13,8 @@ add_subdirectory(configuration)
 
 add_executable(MySweetHome
     main.cpp
+    modes/HomeModes.cpp
+    modes/ModeManager.cpp
 )
 
 target_link_libraries(MySweetHome PRIVATE
