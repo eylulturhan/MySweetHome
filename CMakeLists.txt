@@ -14,6 +14,7 @@ add_subdirectory(modes)
 
 add_executable(MySweetHome
     main.cpp
+    security/Alarm.cpp
 )
 
 target_link_libraries(MySweetHome PRIVATE
