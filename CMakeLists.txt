@@ -15,6 +15,7 @@ add_executable(MySweetHome
     configuration/SmokeDetector.cpp
     configuration/GasDetector.cpp
     configuration/DetectorFactory.cpp
+    configuration/DeviceCloner.cpp
 )
 
 target_link_libraries(MySweetHome PRIVATE

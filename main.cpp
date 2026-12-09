@@ -1,89 +1,133 @@
+
 #include <iostream>
 #include <cassert>
 
+#include "devices/Light.h"
+#include "devices/Camera.h"
 #include "devices/DeviceManager.h"
-#include "configuration/DetectorFactory.h"
+#include "configuration/DeviceCloner.h"
 
 int main() {
     std::cout << "MY SWEET HOME (MSH)"
               << std::endl;
 
-    std::cout << "Abstract Factory Test\n"
+    std::cout << "Prototype Pattern Test\n"
               << std::endl;
 
     DeviceManager manager;
 
-    StandardDetectorFactory factory;
+    // TEST 1: Clone 10 lights
+    StandardLight lightPrototype(
+        "Chandelier", "White", 80);
 
-    DetectorFactory* detectorFactory = &factory;
+    std::vector<int> lightIds =
+        DeviceCloner::cloneDevices(
+            lightPrototype, 10, manager);
 
-    // Create related products
-    SmokeDetector* smoke =
-        detectorFactory->createSmokeDetector(
-            "S&G Detector");
+    assert(lightIds.size() == 10);
+    assert(manager.getDeviceCount(LIGHT) == 10);
 
-    GasDetector* gas =
-        detectorFactory->createGasDetector(
-            "S&G Detector");
+    std::cout << "[PASS] 10 lights created."
+              << std::endl;
 
-    // Register both products
-    manager.addDevice(smoke);
-    manager.addDevice(gas);
+    // TEST 2: Verify light configurations
+    for (int i = 1; i <= 10; ++i) {
 
-    std::cout << "--- INITIAL STATUS ---"
+        Light* light = dynamic_cast<Light*>(
+            manager.findDevice(LIGHT, i));
+
+        assert(light != 0);
+        assert(light->getColor() == "White");
+        assert(light->getIllumination() == 80);
+        assert(light->getId() == i);
+    }
+
+    std::cout << "[PASS] Light configurations copied."
+              << std::endl;
+
+    // TEST 3: Clone 4 cameras
+    NightVisionCamera cameraPrototype(
+        "Security Camera", "1080p", 24, true);
+
+    std::vector<int> cameraIds =
+        DeviceCloner::cloneDevices(
+            cameraPrototype, 4, manager);
+
+    assert(cameraIds.size() == 4);
+    assert(manager.getDeviceCount(CAMERA) == 4);
+
+    std::cout << "[PASS] 4 cameras created."
+              << std::endl;
+
+    // TEST 4: Verify camera configurations
+    for (int i = 1; i <= 4; ++i) {
+
+        Camera* camera = dynamic_cast<Camera*>(
+            manager.findDevice(CAMERA, i));
+
+        assert(camera != 0);
+        assert(camera->getFPS() == 24);
+        assert(camera->getResolution() == "1080p");
+        assert(camera->isMotionDetectionEnabled());
+        assert(camera->isNightVisionEnabled());
+    }
+
+    std::cout << "[PASS] Camera configurations copied."
+              << std::endl;
+
+    // TEST 5: Verify independent objects
+    Light* firstLight = dynamic_cast<Light*>(
+        manager.findDevice(LIGHT, 1));
+
+    Light* secondLight = dynamic_cast<Light*>(
+        manager.findDevice(LIGHT, 2));
+
+    firstLight->setColor("Red");
+    firstLight->setIllumination(50);
+
+    assert(secondLight->getColor() == "White");
+    assert(secondLight->getIllumination() == 80);
+
+    std::cout << "[PASS] Cloned devices are independent."
+              << std::endl;
+
+    // TEST 6: Verify ID continuity
+    manager.removeDevice(LIGHT, 6);
+
+    std::vector<int> newIds =
+        DeviceCloner::cloneDevices(
+            lightPrototype, 1, manager);
+
+    assert(newIds.size() == 1);
+    assert(newIds[0] == 11);
+
+    std::cout << "[PASS] New light ID is 11."
+              << std::endl;
+
+    // TEST 7: Invalid quantity
+    std::vector<int> invalidIds =
+        DeviceCloner::cloneDevices(
+            lightPrototype, 0, manager);
+
+    assert(invalidIds.empty());
+
+    std::cout << "[PASS] Invalid quantity handled."
+              << std::endl;
+
+    // Apply initial power configuration
+    manager.powerOnByType(LIGHT);
+    manager.powerOnByType(CAMERA);
+
+    std::cout << "\n--- ALL DEVICES ---"
               << std::endl;
 
     manager.showAllDevices();
 
-    assert(manager.getDeviceCount() == 2);
-    assert(smoke->isPoweredOn());
-    assert(gas->isPoweredOn());
-
-    // Test critical device protection
-    std::cout << "\n--- POWER OFF TEST ---"
+    std::cout << "\nTotal devices: "
+              << manager.getDeviceCount()
               << std::endl;
 
-    bool smokeOff =
-        manager.powerOffDevice(SMOKE_DETECTOR, 1);
-
-    bool gasOff =
-        manager.powerOffDevice(GAS_DETECTOR, 1);
-
-    assert(!smokeOff);
-    assert(!gasOff);
-
-    assert(smoke->isPoweredOn());
-    assert(gas->isPoweredOn());
-
-    std::cout << "[PASS] Critical devices cannot "
-              << "be powered off."
-              << std::endl;
-
-    // Simulate detection
-    smoke->detectSmoke();
-    gas->detectGas();
-
-    std::cout << "\n--- DETECTION TEST ---"
-              << std::endl;
-
-    assert(smoke->isSmokeDetected());
-    assert(gas->isGasDetected());
-
-    manager.showAllDevices();
-
-    // Reset detection
-    smoke->resetDetection();
-    gas->resetDetection();
-
-    assert(!smoke->isSmokeDetected());
-    assert(!gas->isGasDetected());
-
-    std::cout << "\n--- RESET STATUS ---"
-              << std::endl;
-
-    manager.showAllDevices();
-
-    std::cout << "\nALL DETECTOR TESTS PASSED."
+    std::cout << "\nALL 7 PROTOTYPE TESTS PASSED."
               << std::endl;
 
     return 0;
