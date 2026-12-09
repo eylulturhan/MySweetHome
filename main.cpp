@@ -2,37 +2,38 @@
 #include <iostream>
 #include <cassert>
 
+#include "devices/DeviceCreator.h"
+#include "devices/DeviceManager.h"
 #include "security/Observer.h"
+#include "security/Notification.h"
 
-class TestObserver : public IObserver {
+class TestNotification : public INotificationStrategy {
 private:
-    std::string name;
-    EventType interestedEvent;
-    int receivedCount;
+    int count;
+    std::string lastMessage;
 
 public:
-    TestObserver(const std::string& name,
-                 EventType interestedEvent)
-        : name(name),
-          interestedEvent(interestedEvent),
-          receivedCount(0) {
+    TestNotification()
+        : count(0) {
     }
 
-    virtual void update(
-        const DeviceEvent& event) {
+    virtual void send(
+        const std::string& message) {
 
-        if (event.type == interestedEvent) {
-            ++receivedCount;
-
-            std::cout << name
-                      << " received: "
-                      << event.message
-                      << std::endl;
-        }
+        ++count;
+        lastMessage = message;
     }
 
-    int getReceivedCount() const {
-        return receivedCount;
+    virtual std::string getName() const {
+        return "Test";
+    }
+
+    int getCount() const {
+        return count;
+    }
+
+    std::string getLastMessage() const {
+        return lastMessage;
     }
 };
 
@@ -40,111 +41,168 @@ int main() {
     std::cout << "MY SWEET HOME (MSH)"
               << std::endl;
 
-    std::cout << "Observer Pattern Test\n"
+    std::cout << "Notification Strategy Test\n"
               << std::endl;
 
-    TestObserver securityObserver(
-        "Security Observer", MOTION_DETECTED);
+    DeviceManager manager;
 
-    TestObserver detectionObserver(
-        "Detection Observer", SMOKE_DETECTED);
+    LightCreator creator(
+        "Chandelier", "White", 80);
 
-    TestObserver failureObserver(
-        "Failure Observer", DEVICE_FAILURE);
+    manager.addDevice(creator.createDevice());
+    manager.addDevice(creator.createDevice());
+
+    manager.powerOnByType(LIGHT);
+
+    FailureObserver failureObserver(manager);
 
     EventSubject subject;
 
-    // TEST 1: Register observers
-
-    subject.attach(&securityObserver);
-    subject.attach(&detectionObserver);
     subject.attach(&failureObserver);
 
-    assert(subject.getObserverCount() == 3);
+    Device* light = manager.findDevice(LIGHT, 2);
 
-    std::cout << "[PASS] Observers registered."
-              << std::endl;
-
-    // TEST 2: Duplicate prevention
-
-    subject.attach(&securityObserver);
-
-    assert(subject.getObserverCount() == 3);
-
-    std::cout << "[PASS] Duplicate registration prevented."
-              << std::endl;
-
-    // TEST 3: Motion event
-
-    DeviceEvent motionEvent(
-        MOTION_DETECTED,
-        CAMERA,
-        1,
-        "Camera 1 detected motion.");
-
-    subject.notify(motionEvent);
-
-    assert(securityObserver.getReceivedCount() == 1);
-    assert(detectionObserver.getReceivedCount() == 0);
-    assert(failureObserver.getReceivedCount() == 0);
-
-    std::cout << "[PASS] Motion event delivered."
-              << std::endl;
-
-    // TEST 4: Smoke event
-
-    DeviceEvent smokeEvent(
-        SMOKE_DETECTED,
-        SMOKE_DETECTOR,
-        1,
-        "Smoke detected.");
-
-    subject.notify(smokeEvent);
-
-    assert(detectionObserver.getReceivedCount() == 1);
-    assert(securityObserver.getReceivedCount() == 1);
-
-    std::cout << "[PASS] Smoke event delivered."
-              << std::endl;
-
-    // TEST 5: Device failure
+    assert(light != 0);
 
     DeviceEvent failureEvent(
         DEVICE_FAILURE,
         LIGHT,
         2,
-        "Light 2 failure.");
+        "Light 2 failure");
+
+    // TEST 1: SMS Notification
+
+    failureObserver.setStrategy(
+        new SMSNotification());
+
+    assert(failureObserver.getStrategyName()
+           == "SMS");
 
     subject.notify(failureEvent);
 
-    assert(failureObserver.getReceivedCount() == 1);
+    assert(!light->isActive());
 
-    std::cout << "[PASS] Failure event delivered."
+    std::cout << "[PASS] SMS notification and "
+              << "device failure status."
               << std::endl;
 
-    // TEST 6: Unsubscribe observer
+    // TEST 2: Alarm Notification
 
-    subject.detach(&securityObserver);
+    light->setActive(true);
 
-    assert(subject.getObserverCount() == 2);
+    failureObserver.setStrategy(
+        new AlarmNotification());
+
+    assert(failureObserver.getStrategyName()
+           == "Alarm");
+
+    subject.notify(failureEvent);
+
+    assert(!light->isActive());
+
+    std::cout << "[PASS] Alarm notification."
+              << std::endl;
+
+    // TEST 3: Log Notification
+
+    light->setActive(true);
+
+    failureObserver.setStrategy(
+        new LogNotification());
+
+    assert(failureObserver.getStrategyName()
+           == "Log");
+
+    subject.notify(failureEvent);
+
+    assert(!light->isActive());
+
+    std::cout << "[PASS] Log notification."
+              << std::endl;
+
+    // TEST 4: Verify actual strategy invocation
+
+    TestNotification* testStrategy =
+        new TestNotification();
+
+    failureObserver.setStrategy(testStrategy);
+
+    subject.notify(failureEvent);
+
+    assert(testStrategy->getCount() == 1);
+
+    assert(testStrategy->getLastMessage()
+           == "Light 2 failure");
+
+    std::cout << "[PASS] Strategy invocation verified."
+              << std::endl;
+
+    // TEST 5: Ignore unrelated events
+
+    light->setActive(true);
+
+    DeviceEvent motionEvent(
+        MOTION_DETECTED,
+        CAMERA,
+        1,
+        "Camera motion detected");
 
     subject.notify(motionEvent);
 
-    assert(securityObserver.getReceivedCount() == 1);
+    assert(light->isActive());
+    assert(testStrategy->getCount() == 1);
 
-    std::cout << "[PASS] Observer detached."
+    std::cout << "[PASS] Unrelated event ignored."
               << std::endl;
 
-    // TEST 7: Null observer protection
+    // TEST 6: Invalid device handling
 
-    subject.attach(0);
+    DeviceEvent invalidEvent(
+        DEVICE_FAILURE,
+        LIGHT,
+        999,
+        "Unknown device failure");
 
-    assert(subject.getObserverCount() == 2);
+    subject.notify(invalidEvent);
 
-    std::cout << "[PASS] Null observer ignored."
+    assert(testStrategy->getCount() == 1);
+
+    std::cout << "[PASS] Invalid device ignored."
               << std::endl;
 
-    std::cout << "\nALL 7 OBSERVER TESTS PASSED."
+    // TEST 7: Optional notification
+
+    failureObserver.setStrategy(0);
+
+    assert(failureObserver.getStrategyName()
+           == "None");
+
+    subject.notify(failureEvent);
+
+    assert(!light->isActive());
+
+    std::cout << "[PASS] Optional notification."
+              << std::endl;
+
+    // TEST 8: Power off failed device
+
+    bool poweredOff =
+        manager.powerOffDevice(LIGHT, 2);
+
+    assert(poweredOff);
+    assert(!light->isPoweredOn());
+
+    std::cout << "[PASS] Failed device powered off."
+              << std::endl;
+
+    std::cout << "\n--- FINAL DEVICE STATUS ---"
+              << std::endl;
+
+    manager.showAllDevices();
+
+    subject.detach(&failureObserver);
+
+    std::cout << "\nALL 8 NOTIFICATION TESTS PASSED."
               << std::endl;
 
     return 0;
