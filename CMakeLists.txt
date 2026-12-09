@@ -15,6 +15,7 @@ add_subdirectory(security)
 
 add_executable(MySweetHome
     main.cpp
+    core/Logger.cpp
 )
 
 target_link_libraries(MySweetHome PRIVATE
