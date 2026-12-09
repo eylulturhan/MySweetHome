@@ -9,6 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 enable_testing()
 
 add_subdirectory(devices)
+add_subdirectory(configuration)
 
 add_executable(MySweetHome
     main.cpp
@@ -16,6 +17,7 @@ add_executable(MySweetHome
 
 target_link_libraries(MySweetHome PRIVATE
     DeviceManagement
+    DeviceConfiguration
 )
 
 target_compile_options(MySweetHome PRIVATE
