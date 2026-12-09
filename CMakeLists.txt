@@ -10,6 +10,8 @@ add_executable(MySweetHome
     main.cpp
     devices/Device.cpp
     devices/Light.cpp
+    devices/Camera.cpp
+    devices/TV.cpp
 )
 
 target_compile_options(MySweetHome PRIVATE

@@ -1,17 +1,43 @@
 #include <iostream>
+
 #include "devices/Light.h"
+#include "devices/Camera.h"
+#include "devices/TV.h"
 
 int main() {
     std::cout << "MY SWEET HOME (MSH)" << std::endl;
+    std::cout << "Device Management Test" << std::endl;
+    std::cout << std::endl;
 
-    StandardLight light("Chandelier", "White", 80);
+    Device* light =
+        new StandardLight("Chandelier", "White", 80);
 
-    light.setId(1);
-    light.powerOn();
-    light.showStatus();
+    Device* camera =
+        new NightVisionCamera("Security Camera",
+                              "1080p", 24, true);
 
-    light.powerOff();
-    light.showStatus();
+    Device* samsung = new SamsungTV();
+    Device* lg = new LGTV();
+
+    light->setId(1);
+    camera->setId(1);
+    samsung->setId(1);
+    lg->setId(2);
+
+    light->powerOn();
+    camera->powerOn();
+    samsung->powerOn();
+    lg->powerOff();
+
+    light->showStatus();
+    camera->showStatus();
+    samsung->showStatus();
+    lg->showStatus();
+
+    delete light;
+    delete camera;
+    delete samsung;
+    delete lg;
 
     return 0;
 }
