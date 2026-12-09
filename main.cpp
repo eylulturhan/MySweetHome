@@ -1,94 +1,150 @@
 
 #include <iostream>
 #include <cassert>
-#include <stdexcept>
 
-#include "security/Alarm.h"
+#include "security/Observer.h"
+
+class TestObserver : public IObserver {
+private:
+    std::string name;
+    EventType interestedEvent;
+    int receivedCount;
+
+public:
+    TestObserver(const std::string& name,
+                 EventType interestedEvent)
+        : name(name),
+          interestedEvent(interestedEvent),
+          receivedCount(0) {
+    }
+
+    virtual void update(
+        const DeviceEvent& event) {
+
+        if (event.type == interestedEvent) {
+            ++receivedCount;
+
+            std::cout << name
+                      << " received: "
+                      << event.message
+                      << std::endl;
+        }
+    }
+
+    int getReceivedCount() const {
+        return receivedCount;
+    }
+};
 
 int main() {
     std::cout << "MY SWEET HOME (MSH)"
               << std::endl;
 
-    std::cout << "Singleton Pattern Test\n"
+    std::cout << "Observer Pattern Test\n"
               << std::endl;
 
-    // TEST 1: Single instance
+    TestObserver securityObserver(
+        "Security Observer", MOTION_DETECTED);
 
-    Alarm& alarm1 = Alarm::getInstance();
-    Alarm& alarm2 = Alarm::getInstance();
+    TestObserver detectionObserver(
+        "Detection Observer", SMOKE_DETECTED);
 
-    assert(&alarm1 == &alarm2);
+    TestObserver failureObserver(
+        "Failure Observer", DEVICE_FAILURE);
 
-    std::cout << "Alarm 1 address: "
-              << &alarm1 << std::endl;
+    EventSubject subject;
 
-    std::cout << "Alarm 2 address: "
-              << &alarm2 << std::endl;
+    // TEST 1: Register observers
 
-    std::cout << "[PASS] Single alarm instance."
+    subject.attach(&securityObserver);
+    subject.attach(&detectionObserver);
+    subject.attach(&failureObserver);
+
+    assert(subject.getObserverCount() == 3);
+
+    std::cout << "[PASS] Observers registered."
               << std::endl;
 
-    // TEST 2: Initial status
+    // TEST 2: Duplicate prevention
 
-    assert(alarm1.isPoweredOn());
-    assert(!alarm1.isRinging());
+    subject.attach(&securityObserver);
 
-    std::cout << "[PASS] Initial alarm status."
+    assert(subject.getObserverCount() == 3);
+
+    std::cout << "[PASS] Duplicate registration prevented."
               << std::endl;
 
-    // TEST 3: Alarm activation
+    // TEST 3: Motion event
 
-    alarm1.activate();
+    DeviceEvent motionEvent(
+        MOTION_DETECTED,
+        CAMERA,
+        1,
+        "Camera 1 detected motion.");
 
-    assert(alarm1.isRinging());
-    assert(alarm2.isRinging());
+    subject.notify(motionEvent);
 
-    std::cout << "[PASS] Shared alarm activation."
+    assert(securityObserver.getReceivedCount() == 1);
+    assert(detectionObserver.getReceivedCount() == 0);
+    assert(failureObserver.getReceivedCount() == 0);
+
+    std::cout << "[PASS] Motion event delivered."
               << std::endl;
 
-    // TEST 4: Alarm deactivation
+    // TEST 4: Smoke event
 
-    alarm2.deactivate();
+    DeviceEvent smokeEvent(
+        SMOKE_DETECTED,
+        SMOKE_DETECTOR,
+        1,
+        "Smoke detected.");
 
-    assert(!alarm1.isRinging());
-    assert(alarm1.isPoweredOn());
+    subject.notify(smokeEvent);
 
-    std::cout << "[PASS] Alarm deactivation."
+    assert(detectionObserver.getReceivedCount() == 1);
+    assert(securityObserver.getReceivedCount() == 1);
+
+    std::cout << "[PASS] Smoke event delivered."
               << std::endl;
 
-    // TEST 5: Critical device protection
+    // TEST 5: Device failure
 
-    alarm1.powerOff();
+    DeviceEvent failureEvent(
+        DEVICE_FAILURE,
+        LIGHT,
+        2,
+        "Light 2 failure.");
 
-    assert(alarm1.isPoweredOn());
+    subject.notify(failureEvent);
 
-    std::cout << "[PASS] Critical alarm protection."
+    assert(failureObserver.getReceivedCount() == 1);
+
+    std::cout << "[PASS] Failure event delivered."
               << std::endl;
 
-    // TEST 6: Clone prevention
+    // TEST 6: Unsubscribe observer
 
-    Device* device = &alarm1;
-    bool clonePrevented = false;
+    subject.detach(&securityObserver);
 
-    try {
-        Device* copy = device->clone();
-        delete copy;
-    }
-    catch (const std::logic_error&) {
-        clonePrevented = true;
-    }
+    assert(subject.getObserverCount() == 2);
 
-    assert(clonePrevented);
+    subject.notify(motionEvent);
 
-    std::cout << "[PASS] Singleton clone prevented."
+    assert(securityObserver.getReceivedCount() == 1);
+
+    std::cout << "[PASS] Observer detached."
               << std::endl;
 
-    std::cout << "\n--- FINAL ALARM STATUS ---"
+    // TEST 7: Null observer protection
+
+    subject.attach(0);
+
+    assert(subject.getObserverCount() == 2);
+
+    std::cout << "[PASS] Null observer ignored."
               << std::endl;
 
-    alarm1.showStatus();
-
-    std::cout << "\nALL 6 SINGLETON TESTS PASSED."
+    std::cout << "\nALL 7 OBSERVER TESTS PASSED."
               << std::endl;
 
     return 0;
