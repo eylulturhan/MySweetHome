@@ -10,6 +10,7 @@ enable_testing()
 
 add_subdirectory(devices)
 add_subdirectory(configuration)
+add_subdirectory(modes)
 
 add_executable(MySweetHome
     main.cpp
@@ -18,6 +19,7 @@ add_executable(MySweetHome
 target_link_libraries(MySweetHome PRIVATE
     DeviceManagement
     DeviceConfiguration
+    ModeStateManagement
 )
 
 target_compile_options(MySweetHome PRIVATE
