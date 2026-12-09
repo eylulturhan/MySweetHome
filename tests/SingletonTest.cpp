@@ -1,9 +1,9 @@
-
+﻿
 #include <iostream>
 #include <cassert>
 #include <stdexcept>
 
-#include "security/Alarm.h"
+#include "../security/Alarm.h"
 
 int main() {
     std::cout << "MY SWEET HOME (MSH)"
@@ -93,3 +93,4 @@ int main() {
 
     return 0;
 }
+

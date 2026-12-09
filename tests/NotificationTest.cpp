@@ -1,11 +1,11 @@
-
+﻿
 #include <iostream>
 #include <cassert>
 
-#include "devices/DeviceCreator.h"
-#include "devices/DeviceManager.h"
-#include "security/Observer.h"
-#include "security/Notification.h"
+#include "../devices/DeviceCreator.h"
+#include "../devices/DeviceManager.h"
+#include "../security/Observer.h"
+#include "../security/Notification.h"
 
 class TestNotification : public INotificationStrategy {
 private:
@@ -207,3 +207,4 @@ int main() {
 
     return 0;
 }
+

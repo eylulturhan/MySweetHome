@@ -1,14 +1,14 @@
-
+﻿
 #include <iostream>
 #include <cassert>
 
-#include "devices/DeviceManager.h"
-#include "devices/DeviceCreator.h"
-#include "devices/Camera.h"
+#include "../devices/DeviceManager.h"
+#include "../devices/DeviceCreator.h"
+#include "../devices/Camera.h"
 
-#include "security/Observer.h"
-#include "security/Alarm.h"
-#include "security/SecuritySystem.h"
+#include "../security/Observer.h"
+#include "../security/Alarm.h"
+#include "../security/SecuritySystem.h"
 
 int main() {
     std::cout << "MY SWEET HOME (MSH)"
@@ -167,3 +167,4 @@ int main() {
 
     return 0;
 }
+

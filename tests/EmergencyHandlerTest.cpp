@@ -1,12 +1,12 @@
-
+﻿
 #include <iostream>
 #include <cassert>
 
-#include "devices/DeviceManager.h"
-#include "devices/DeviceCreator.h"
+#include "../devices/DeviceManager.h"
+#include "../devices/DeviceCreator.h"
 
-#include "security/Alarm.h"
-#include "security/EmergencyHandler.h"
+#include "../security/Alarm.h"
+#include "../security/EmergencyHandler.h"
 
 int main() {
 
@@ -114,3 +114,4 @@ int main() {
 
     return 0;
 }
+

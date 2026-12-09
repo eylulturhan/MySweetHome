@@ -1,8 +1,8 @@
-
+﻿
 #include <iostream>
 #include <cassert>
 
-#include "security/Observer.h"
+#include "../security/Observer.h"
 
 class TestObserver : public IObserver {
 private:
@@ -149,3 +149,4 @@ int main() {
 
     return 0;
 }
+

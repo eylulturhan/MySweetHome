@@ -1,10 +1,10 @@
-
+﻿
 #include <iostream>
 #include <cassert>
 #include <windows.h>
 
-#include "security/Alarm.h"
-#include "security/TimedInput.h"
+#include "../security/Alarm.h"
+#include "../security/TimedInput.h"
 
 int main() {
     std::cout << "MY SWEET HOME (MSH)"
@@ -104,3 +104,4 @@ int main() {
 
     return 0;
 }
+
