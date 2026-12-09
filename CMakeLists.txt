@@ -9,6 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_executable(MySweetHome
     main.cpp
     devices/Device.cpp
+    devices/Light.cpp
 )
 
 target_compile_options(MySweetHome PRIVATE
