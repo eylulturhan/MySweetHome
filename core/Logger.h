@@ -1,10 +1,11 @@
 #ifndef LOGGER_H
 #define LOGGER_H
 
+#include "ILogger.h"
 #include <fstream>
 #include <string>
 
-class Logger {
+class Logger : public ILogger {
 private:
     std::ofstream logFile;
 
@@ -17,15 +18,17 @@ private:
 
 public:
     Logger(
-        const std::string& fileName = "MySweetHome.log");
+        const std::string& fileName =
+            "MySweetHome.log");
 
-    ~Logger();
+    virtual ~Logger();
 
     bool open();
 
     void close();
 
-    void log(const std::string& message);
+    virtual void log(
+        const std::string& message);
 
     bool isOpen() const;
 

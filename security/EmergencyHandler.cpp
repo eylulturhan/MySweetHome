@@ -1,3 +1,4 @@
+
 #include "EmergencyHandler.h"
 #include "Alarm.h"
 #include "TimedInput.h"
@@ -6,7 +7,8 @@
 // Base Handler
 
 EmergencyHandler::EmergencyHandler()
-    : nextHandler(0) {
+    : nextHandler(0),
+      logger(0) {
 }
 
 EmergencyHandler::~EmergencyHandler() {
@@ -16,6 +18,20 @@ void EmergencyHandler::setNext(
     EmergencyHandler* handler) {
 
     nextHandler = handler;
+}
+
+void EmergencyHandler::setLogger(
+    ILogger* logger) {
+
+    this->logger = logger;
+}
+
+void EmergencyHandler::logEvent(
+    const std::string& message) {
+
+    if (logger != 0) {
+        logger->log(message);
+    }
 }
 
 void EmergencyHandler::forwardRequest() {
@@ -41,6 +57,8 @@ void AlarmHandler::handle() {
 
     alarm.activate();
 
+    logEvent("Emergency alarm activated.");
+
     bool acknowledged =
         TimedInput::waitForAcknowledgement(
             duration);
@@ -49,13 +67,23 @@ void AlarmHandler::handle() {
 
     if (acknowledged) {
 
+        logEvent("Emergency alarm acknowledged.");
+
+        logEvent("Emergency alarm deactivated.");
+
         std::cout
             << "Emergency acknowledged. "
             << "Response stopped."
             << std::endl;
 
+        logEvent("Emergency response stopped.");
+
         return;
     }
+
+    logEvent("Alarm acknowledgement timeout.");
+
+    logEvent("Emergency alarm deactivated.");
 
     forwardRequest();
 }
@@ -78,6 +106,8 @@ void BlinkingLightHandler::handle() {
         << "Press Y to stop emergency blinking."
         << std::endl;
 
+    logEvent("Emergency blinking started.");
+
     for (unsigned int i = 0;
          i < duration; ++i) {
 
@@ -85,17 +115,19 @@ void BlinkingLightHandler::handle() {
 
             deviceManager.powerOnByType(LIGHT);
 
-            std::cout
-                << "Emergency lights ON"
-                << std::endl;
+            std::cout << "Emergency lights ON"
+                      << std::endl;
+
+            logEvent("Emergency lights ON.");
         }
         else {
 
             deviceManager.powerOffByType(LIGHT);
 
-            std::cout
-                << "Emergency lights OFF"
-                << std::endl;
+            std::cout << "Emergency lights OFF"
+                      << std::endl;
+
+            logEvent("Emergency lights OFF.");
         }
 
         bool acknowledged =
@@ -111,6 +143,12 @@ void BlinkingLightHandler::handle() {
                 << "Blinking stopped."
                 << std::endl;
 
+            logEvent(
+                "Emergency blinking acknowledged.");
+
+            logEvent(
+                "Emergency blinking stopped.");
+
             return;
         }
     }
@@ -120,6 +158,8 @@ void BlinkingLightHandler::handle() {
     std::cout
         << "Emergency light acknowledgement timeout."
         << std::endl;
+
+    logEvent("Emergency blinking timeout.");
 
     forwardRequest();
 }
@@ -138,6 +178,9 @@ void FireStationHandler::handle() {
         << "\nFire station is called "
         << "(simulation)."
         << std::endl;
+
+    logEvent(
+        "Fire station called (simulation).");
 }
 
 int FireStationHandler::getCallCount() const {

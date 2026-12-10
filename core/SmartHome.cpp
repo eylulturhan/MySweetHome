@@ -7,6 +7,7 @@
 
 // Constructor
 
+
 SmartHome::SmartHome(
     const std::string& logFile)
     : logger(logFile),
@@ -21,9 +22,20 @@ SmartHome::SmartHome(
     alarmHandler.setNext(&blinkingHandler);
     blinkingHandler.setNext(&fireHandler);
 
+    // Connect logging interface
+
+    alarmHandler.setLogger(&logger);
+    blinkingHandler.setLogger(&logger);
+    fireHandler.setLogger(&logger);
+    securitySystem.setLogger(&logger);
+
+    // Register observers
+
     eventSubject.attach(&securitySystem);
     eventSubject.attach(&detectionSystem);
     eventSubject.attach(&failureObserver);
+
+    // Add built-in sound system
 
     SoundCreator soundCreator;
 
@@ -32,6 +44,7 @@ SmartHome::SmartHome(
 
     modeManager.applyCurrentMode();
 }
+
 
 // Destructor
 

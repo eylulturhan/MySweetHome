@@ -1,3 +1,4 @@
+
 #include "SecuritySystem.h"
 #include "Alarm.h"
 #include "TimedInput.h"
@@ -8,13 +9,29 @@ SecuritySystem::SecuritySystem(
     DeviceManager& manager)
     : deviceManager(manager),
       enabled(false),
-      responseCount(0) {
+      responseCount(0),
+      logger(0) {
 }
 
 SecuritySystem::~SecuritySystem() {
 }
 
+void SecuritySystem::setLogger(
+    ILogger* logger) {
+
+    this->logger = logger;
+}
+
+void SecuritySystem::logEvent(
+    const std::string& message) {
+
+    if (logger != 0) {
+        logger->log(message);
+    }
+}
+
 void SecuritySystem::enable() {
+
     enabled = true;
 
     std::cout << "Security system enabled."
@@ -22,6 +39,7 @@ void SecuritySystem::enable() {
 }
 
 void SecuritySystem::disable() {
+
     enabled = false;
 
     std::cout << "Security system disabled."
@@ -29,10 +47,12 @@ void SecuritySystem::disable() {
 }
 
 bool SecuritySystem::isEnabled() const {
+
     return enabled;
 }
 
 int SecuritySystem::getResponseCount() const {
+
     return responseCount;
 }
 
@@ -84,28 +104,33 @@ void SecuritySystem::handleMotion(
 
     Alarm& alarm = Alarm::getInstance();
 
-    // Step 1: Activate alarm for 5 seconds
-
     alarm.activate();
+
+    logEvent("Security alarm activated.");
 
     TimedInput::waitSeconds(5);
 
     alarm.deactivate();
 
-    // Step 2: Turn on lights
+    logEvent("Security alarm deactivated.");
 
-    std::cout << "Turning on security lights."
-              << std::endl;
+    std::cout
+        << "Turning on security lights."
+        << std::endl;
 
     deviceManager.powerOnByType(LIGHT);
 
+    logEvent("Security lights turned on.");
+
     TimedInput::waitSeconds(5);
 
-    // Step 3: Simulate police call
+    std::cout
+        << "Police is called (simulation)."
+        << std::endl;
 
-    std::cout << "Police is called (simulation)."
-              << std::endl;
+    logEvent("Police called (simulation).");
 
-    std::cout << "--- SECURITY RESPONSE COMPLETED ---\n"
-              << std::endl;
+    std::cout
+        << "--- SECURITY RESPONSE COMPLETED ---\n"
+        << std::endl;
 }
