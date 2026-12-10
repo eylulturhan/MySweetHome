@@ -613,6 +613,12 @@ void Menu::removeDeviceMenu() {
 
     home.showDevicesByType(type);
 
+    // Display both members of the detector family
+
+    if (type == SMOKE_DETECTOR) {
+        home.showDevicesByType(GAS_DETECTOR);
+    }
+
     int id =
         readInt("Enter device ID: ");
 
@@ -620,23 +626,10 @@ void Menu::removeDeviceMenu() {
         return;
     }
 
-    bool removed = false;
+    // SmartHome manages detector family removal
 
-    if (type == SMOKE_DETECTOR) {
-
-        bool smokeRemoved =
-            home.removeDevice(SMOKE_DETECTOR, id);
-
-        bool gasRemoved =
-            home.removeDevice(GAS_DETECTOR, id);
-
-        removed = smokeRemoved || gasRemoved;
-    }
-    else {
-
-        removed =
-            home.removeDevice(type, id);
-    }
+    bool removed =
+        home.removeDevice(type, id);
 
     if (removed) {
 
@@ -832,7 +825,8 @@ void Menu::securityMenu() {
               << "\n4. Back"
               << std::endl;
 
-    int choice = readInt("Enter your choice: ");
+    int choice =
+        readInt("Enter your choice: ");
 
     if (!home.isRunning()) {
         return;
@@ -909,7 +903,8 @@ void Menu::simulationMenu() {
               << "\n5. Back"
               << std::endl;
 
-    int choice = readInt("Enter your choice: ");
+    int choice =
+        readInt("Enter your choice: ");
 
     if (!home.isRunning()) {
         return;
@@ -1045,7 +1040,8 @@ void Menu::simulateFailureMenu() {
 
     home.showDevicesByType(type);
 
-    int id = readInt("Enter device ID: ");
+    int id =
+        readInt("Enter device ID: ");
 
     if (!home.isRunning()) {
         return;
@@ -1062,6 +1058,7 @@ void Menu::simulateFailureMenu() {
     if (!notificationMenu()) {
 
         if (home.isRunning()) {
+
             std::cout << "Failure simulation cancelled."
                       << std::endl;
         }
@@ -1121,6 +1118,9 @@ void Menu::showManual() const {
 
               << "\n\nCritical devices cannot "
               << "be powered off."
+
+              << "\nSmoke and gas detectors "
+              << "are removed as a family."
 
               << "\nDevice IDs are assigned automatically."
 

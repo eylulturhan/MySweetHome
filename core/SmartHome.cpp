@@ -1,4 +1,4 @@
-#include "SmartHome.h"
+﻿#include "SmartHome.h"
 #include "../modes/HomeModes.h"
 #include "../devices/Camera.h"
 
@@ -269,6 +269,46 @@ void SmartHome::addDetectors(
 bool SmartHome::removeDevice(
     DeviceType type,
     int id) {
+
+    // Detector family must be removed together
+
+    if (type == SMOKE_DETECTOR ||
+        type == GAS_DETECTOR) {
+
+        Device* smoke = deviceManager.findDevice(
+            SMOKE_DETECTOR, id);
+
+        Device* gas = deviceManager.findDevice(
+            GAS_DETECTOR, id);
+
+        if (smoke == 0 || gas == 0) {
+            return false;
+        }
+
+        bool smokeRemoved =
+            deviceManager.removeDevice(
+                SMOKE_DETECTOR, id);
+
+        bool gasRemoved =
+            deviceManager.removeDevice(
+                GAS_DETECTOR, id);
+
+        if (smokeRemoved && gasRemoved) {
+
+            logDeviceOperation(
+                "removed.", SMOKE_DETECTOR, id);
+
+            logDeviceOperation(
+                "removed.", GAS_DETECTOR, id);
+
+            logger.log(
+                "Smoke and gas detector family removed.");
+
+            return true;
+        }
+
+        return false;
+    }
 
     bool removed =
         deviceManager.removeDevice(type, id);
@@ -660,3 +700,4 @@ bool SmartHome::simulateFailure(
 
     return !device->isActive();
 }
+
