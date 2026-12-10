@@ -103,6 +103,8 @@ MySweetHome/
 - High Performance
 - Low Power
 - Sleep
+- Press P in the Change State menu to restore the previous state.
+- Press F in the Change State menu to restore the next state, if available.
 
 The Memento Pattern enables previous and next
 state restoration without changing the current
