@@ -1,11 +1,24 @@
+
 #include <iostream>
 
-int main() {
-    std::cout << "MY SWEET HOME (MSH)"
-              << std::endl;
+#include "core/SmartHome.h"
+#include "core/Menu.h"
 
-    std::cout << "System initialized successfully."
-              << std::endl;
+int main() {
+
+    SmartHome home;
+
+    if (!home.start()) {
+
+        std::cerr << "System startup failed."
+                  << std::endl;
+
+        return 1;
+    }
+
+    Menu menu(home);
+
+    menu.run();
 
     return 0;
 }

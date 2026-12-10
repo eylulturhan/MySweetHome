@@ -7,7 +7,9 @@ public:
         unsigned int seconds);
 
     static bool waitForAcknowledgement(
-        unsigned int timeoutSeconds);
+        unsigned int timeoutSeconds,
+        bool clearInput = true,
+        bool showMessages = true);
 
     static void clearPendingInput();
 };

@@ -11,6 +11,9 @@ public:
     virtual void apply(
         DeviceManager& manager) = 0;
 
+    virtual void applyToDevice(
+        Device& device) = 0;
+
     virtual std::string getName() const = 0;
 };
 

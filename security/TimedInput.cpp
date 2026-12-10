@@ -14,34 +14,46 @@ void TimedInput::waitSeconds(
 }
 
 void TimedInput::clearPendingInput() {
+
     while (_kbhit()) {
         _getch();
     }
 }
 
 bool TimedInput::waitForAcknowledgement(
-    unsigned int timeoutSeconds) {
+    unsigned int timeoutSeconds,
+    bool clearInput,
+    bool showMessages) {
 
     if (timeoutSeconds == 0) {
         return false;
     }
 
-    clearPendingInput();
+    if (clearInput) {
+        clearPendingInput();
+    }
 
     DWORD startTime = GetTickCount();
 
     DWORD timeout =
-        static_cast<DWORD>(timeoutSeconds) * 1000UL;
+        static_cast<DWORD>(timeoutSeconds)
+        * 1000UL;
 
-    std::cout << "Press Y to acknowledge the alarm."
-              << std::endl;
+    if (showMessages) {
+
+        std::cout
+            << "Press Y to acknowledge the alarm."
+            << std::endl;
+    }
 
     while (GetTickCount() - startTime < timeout) {
 
         if (_kbhit()) {
+
             int key = _getch();
 
             // Ignore special keys
+
             if (key == 0 || key == 224) {
                 _getch();
                 continue;
@@ -49,18 +61,23 @@ bool TimedInput::waitForAcknowledgement(
 
             if (key == 'y' || key == 'Y') {
 
-                std::cout << "Alarm acknowledged."
-                          << std::endl;
+                std::cout
+                    << "Alarm acknowledged."
+                    << std::endl;
 
                 return true;
             }
         }
 
-        Sleep(50);
+        Sleep(20);
     }
 
-    std::cout << "Acknowledgement timeout."
-              << std::endl;
+    if (showMessages) {
+
+        std::cout
+            << "Acknowledgement timeout."
+            << std::endl;
+    }
 
     return false;
 }
