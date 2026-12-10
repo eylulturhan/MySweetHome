@@ -1,3 +1,4 @@
+
 #ifndef MENU_H
 #define MENU_H
 
@@ -17,6 +18,11 @@ private:
 
     void modeMenu();
     void stateMenu();
+
+    void securityMenu();
+    void simulationMenu();
+    bool notificationMenu();
+    void simulateFailureMenu();
 
     void addLights();
     void addCameras();
