@@ -211,8 +211,6 @@ int SmartHome::addDevice(Device* device) {
         modeManager.applyCurrentModeToDevice(
             *device);
 
-        // Include television brand in the log
-
         Television* television =
             dynamic_cast<Television*>(device);
 
@@ -556,11 +554,21 @@ std::string SmartHome::getCurrentModeName() const {
 void SmartHome::changeState(
     SystemState state) {
 
+    // Save the current state before the operation
+
+    std::string previousStateName =
+        getCurrentStateName();
+
     stateManager.changeState(state);
 
-    logger.log(
-        "State changed to " +
-        getCurrentStateName() + ".");
+    // Log only when the state actually changes
+
+    if (previousStateName != getCurrentStateName()) {
+
+        logger.log(
+            "State changed to " +
+            getCurrentStateName() + ".");
+    }
 }
 
 bool SmartHome::previousState() {
@@ -791,13 +799,17 @@ bool SmartHome::simulateFailure(
         return false;
     }
 
+    // Create the notification text without punctuation
+
     std::ostringstream message;
 
     message << getDeviceTypeName(type)
             << " " << id
-            << " failure.";
+            << " failure";
 
-    logger.log(message.str());
+    // Add punctuation only to the persistent log
+
+    logger.log(message.str() + ".");
 
     DeviceEvent event(
         DEVICE_FAILURE,
