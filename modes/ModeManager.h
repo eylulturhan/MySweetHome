@@ -6,6 +6,7 @@
 class ModeManager {
 private:
     IMode* currentMode;
+
     DeviceManager& deviceManager;
 
     ModeManager(const ModeManager&);
@@ -13,11 +14,15 @@ private:
 
 public:
     ModeManager(DeviceManager& manager);
+
     ~ModeManager();
 
     void setMode(IMode* newMode);
 
     void applyCurrentMode();
+
+    void applyCurrentModeToDevice(
+        Device& device);
 
     std::string getCurrentModeName() const;
 };

@@ -18,19 +18,12 @@ SmartHome::SmartHome(
       failureObserver(deviceManager),
       running(false) {
 
-    // Configure emergency response chain
-
     alarmHandler.setNext(&blinkingHandler);
-
     blinkingHandler.setNext(&fireHandler);
-
-    // Register observers
 
     eventSubject.attach(&securitySystem);
     eventSubject.attach(&detectionSystem);
     eventSubject.attach(&failureObserver);
-
-    // Add built-in sound system
 
     SoundCreator soundCreator;
 
@@ -93,6 +86,8 @@ bool SmartHome::isRunning() const {
     return running;
 }
 
+// System status
+
 void SmartHome::showStatus() const {
 
     std::cout << "\n--- SYSTEM STATUS ---"
@@ -126,6 +121,7 @@ std::string SmartHome::getDeviceTypeName(
     DeviceType type) const {
 
     switch (type) {
+
         case LIGHT:
             return "Light";
 
@@ -168,7 +164,7 @@ void SmartHome::logDeviceOperation(
     logger.log(message.str());
 }
 
-// Device management
+// Add device
 
 int SmartHome::addDevice(Device* device) {
 
@@ -178,10 +174,17 @@ int SmartHome::addDevice(Device* device) {
 
     DeviceType type = device->getType();
 
-    // Built-in devices cannot be added again
+    // Reject the non-owned Singleton Alarm
 
-    if (type == ALARM ||
-        type == SOUND_SYSTEM) {
+    if (type == ALARM) {
+        return -1;
+    }
+
+    // Built-in sound system cannot be added again
+
+    if (type == SOUND_SYSTEM) {
+
+        delete device;
 
         return -1;
     }
@@ -190,7 +193,10 @@ int SmartHome::addDevice(Device* device) {
 
     if (id > 0) {
 
-        modeManager.applyCurrentMode();
+        // Apply the current mode only to the new device
+
+        modeManager.applyCurrentModeToDevice(
+            *device);
 
         logDeviceOperation(
             "added.", type, id);
@@ -198,6 +204,8 @@ int SmartHome::addDevice(Device* device) {
 
     return id;
 }
+
+// Prototype integration
 
 std::vector<int> SmartHome::cloneDevices(
     const Device& prototype,
@@ -212,24 +220,34 @@ std::vector<int> SmartHome::cloneDevices(
     }
 
     ids = DeviceCloner::cloneDevices(
-        prototype, quantity, deviceManager);
+        prototype,
+        quantity,
+        deviceManager);
 
-    if (!ids.empty()) {
+    for (unsigned int i = 0;
+         i < ids.size(); ++i) {
 
-        modeManager.applyCurrentMode();
-
-        for (unsigned int i = 0;
-             i < ids.size(); ++i) {
-
-            logDeviceOperation(
-                "added using Prototype.",
+        Device* device =
+            deviceManager.findDevice(
                 prototype.getType(),
                 ids[i]);
+
+        if (device != 0) {
+
+            modeManager.applyCurrentModeToDevice(
+                *device);
         }
+
+        logDeviceOperation(
+            "added using Prototype.",
+            prototype.getType(),
+            ids[i]);
     }
 
     return ids;
 }
+
+// Abstract Factory integration
 
 void SmartHome::addDetectors(
     const std::string& name) {
@@ -246,8 +264,11 @@ void SmartHome::addDetectors(
         "Smoke and gas detector family added.");
 }
 
+// Remove device
+
 bool SmartHome::removeDevice(
-    DeviceType type, int id) {
+    DeviceType type,
+    int id) {
 
     bool removed =
         deviceManager.removeDevice(type, id);
@@ -261,8 +282,11 @@ bool SmartHome::removeDevice(
     return removed;
 }
 
+// Power on device
+
 bool SmartHome::powerOnDevice(
-    DeviceType type, int id) {
+    DeviceType type,
+    int id) {
 
     bool result =
         deviceManager.powerOnDevice(type, id);
@@ -276,8 +300,11 @@ bool SmartHome::powerOnDevice(
     return result;
 }
 
+// Power off device
+
 bool SmartHome::powerOffDevice(
-    DeviceType type, int id) {
+    DeviceType type,
+    int id) {
 
     bool result =
         deviceManager.powerOffDevice(type, id);
@@ -293,13 +320,12 @@ bool SmartHome::powerOffDevice(
 
 int SmartHome::getDeviceCount() const {
 
-    // Includes the separate Singleton Alarm
-
     return deviceManager.getDeviceCount() + 1;
 }
 
 Device* SmartHome::findDevice(
-    DeviceType type, int id) {
+    DeviceType type,
+    int id) {
 
     if (type == ALARM) {
 
@@ -331,6 +357,7 @@ void SmartHome::showDevicesByType(
 bool SmartHome::changeMode(char choice) {
 
     switch (choice) {
+
         case 'N':
         case 'n':
             modeManager.setMode(
@@ -367,6 +394,7 @@ bool SmartHome::changeMode(char choice) {
 }
 
 std::string SmartHome::getCurrentModeName() const {
+
     return modeManager.getCurrentModeName();
 }
 
@@ -413,6 +441,7 @@ bool SmartHome::nextState() {
 }
 
 std::string SmartHome::getCurrentStateName() const {
+
     return stateManager.getCurrentStateName();
 }
 
@@ -433,6 +462,7 @@ void SmartHome::disableSecurity() {
 }
 
 bool SmartHome::isSecurityEnabled() const {
+
     return securitySystem.isEnabled();
 }
 
@@ -441,6 +471,7 @@ bool SmartHome::isSecurityEnabled() const {
 bool SmartHome::setNotification(char choice) {
 
     switch (choice) {
+
         case 'S':
         case 's':
             failureObserver.setStrategy(
@@ -515,6 +546,11 @@ bool SmartHome::simulateMotion(int cameraId) {
         logger.log(
             "Motion security response completed.");
     }
+    else {
+
+        logger.log(
+            "Motion ignored: security disabled.");
+    }
 
     return true;
 }
@@ -526,7 +562,8 @@ bool SmartHome::simulateSmoke(int detectorId) {
     SmokeDetector* smoke =
         dynamic_cast<SmokeDetector*>(
             deviceManager.findDevice(
-                SMOKE_DETECTOR, detectorId));
+                SMOKE_DETECTOR,
+                detectorId));
 
     if (smoke == 0 ||
         !smoke->isActive() ||
@@ -560,7 +597,8 @@ bool SmartHome::simulateGas(int detectorId) {
     GasDetector* gas =
         dynamic_cast<GasDetector*>(
             deviceManager.findDevice(
-                GAS_DETECTOR, detectorId));
+                GAS_DETECTOR,
+                detectorId));
 
     if (gas == 0 ||
         !gas->isActive() ||
@@ -587,10 +625,11 @@ bool SmartHome::simulateGas(int detectorId) {
     return true;
 }
 
-// Device failure simulation
+// Failure simulation
 
 bool SmartHome::simulateFailure(
-    DeviceType type, int id) {
+    DeviceType type,
+    int id) {
 
     Device* device =
         deviceManager.findDevice(type, id);
