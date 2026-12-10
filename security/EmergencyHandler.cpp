@@ -19,6 +19,7 @@ void EmergencyHandler::setNext(
 }
 
 void EmergencyHandler::forwardRequest() {
+
     if (nextHandler != 0) {
         nextHandler->handle();
     }
@@ -41,15 +42,17 @@ void AlarmHandler::handle() {
     alarm.activate();
 
     bool acknowledged =
-        TimedInput::waitForAcknowledgement(duration);
+        TimedInput::waitForAcknowledgement(
+            duration);
 
     alarm.deactivate();
 
     if (acknowledged) {
 
-        std::cout << "Emergency acknowledged. "
-                  << "Response stopped."
-                  << std::endl;
+        std::cout
+            << "Emergency acknowledged. "
+            << "Response stopped."
+            << std::endl;
 
         return;
     }
@@ -71,7 +74,9 @@ void BlinkingLightHandler::handle() {
     std::cout << "\n--- EMERGENCY LIGHTS ---"
               << std::endl;
 
-    TimedInput::clearPendingInput();
+    std::cout
+        << "Press Y to stop emergency blinking."
+        << std::endl;
 
     for (unsigned int i = 0;
          i < duration; ++i) {
@@ -80,33 +85,41 @@ void BlinkingLightHandler::handle() {
 
             deviceManager.powerOnByType(LIGHT);
 
-            std::cout << "Emergency lights ON"
-                      << std::endl;
+            std::cout
+                << "Emergency lights ON"
+                << std::endl;
         }
         else {
 
             deviceManager.powerOffByType(LIGHT);
 
-            std::cout << "Emergency lights OFF"
-                      << std::endl;
+            std::cout
+                << "Emergency lights OFF"
+                << std::endl;
         }
 
         bool acknowledged =
-            TimedInput::waitForAcknowledgement(1);
+            TimedInput::waitForAcknowledgement(
+                1, false, false);
 
         if (acknowledged) {
 
             deviceManager.powerOffByType(LIGHT);
 
-            std::cout << "Emergency acknowledged. "
-                      << "Blinking stopped."
-                      << std::endl;
+            std::cout
+                << "Emergency acknowledged. "
+                << "Blinking stopped."
+                << std::endl;
 
             return;
         }
     }
 
     deviceManager.powerOffByType(LIGHT);
+
+    std::cout
+        << "Emergency light acknowledgement timeout."
+        << std::endl;
 
     forwardRequest();
 }
@@ -121,11 +134,13 @@ void FireStationHandler::handle() {
 
     ++callCount;
 
-    std::cout << "\nFire station is called "
-              << "(simulation)."
-              << std::endl;
+    std::cout
+        << "\nFire station is called "
+        << "(simulation)."
+        << std::endl;
 }
 
 int FireStationHandler::getCallCount() const {
+
     return callCount;
 }
