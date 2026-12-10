@@ -1,6 +1,4 @@
-
 #include "Menu.h"
-
 #include "../devices/Light.h"
 #include "../devices/Camera.h"
 #include "../devices/DeviceCreator.h"
@@ -426,7 +424,9 @@ void Menu::addCameras() {
             readInt("FPS: ");
 
         while (home.isRunning() && fps <= 0) {
-            fps = readInt("Enter a positive FPS: ");
+
+            fps = readInt(
+                "Enter a positive FPS: ");
         }
 
         bool motionDetection =
@@ -591,6 +591,7 @@ bool Menu::selectDeviceType(
     }
 
     if (home.isRunning()) {
+
         std::cout << "Invalid device type."
                   << std::endl;
     }
@@ -1104,6 +1105,8 @@ void Menu::showManual() const {
               << "\n6. Select a home operating mode."
 
               << "\n7. Change or restore system states."
+              << "\n   P: Restore the previous state."
+              << "\n   F: Restore the next state, if available."
 
               << "\n8. Display this manual."
 

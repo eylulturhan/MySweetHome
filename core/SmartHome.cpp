@@ -1,12 +1,13 @@
 ﻿#include "SmartHome.h"
 #include "../modes/HomeModes.h"
 #include "../devices/Camera.h"
+#include "../devices/TV.h"
+#include "../configuration/LightAdapter.h"
 
 #include <iostream>
 #include <sstream>
 
 // Constructor
-
 
 SmartHome::SmartHome(
     const std::string& logFile)
@@ -44,7 +45,6 @@ SmartHome::SmartHome(
 
     modeManager.applyCurrentMode();
 }
-
 
 // Destructor
 
@@ -211,8 +211,36 @@ int SmartHome::addDevice(Device* device) {
         modeManager.applyCurrentModeToDevice(
             *device);
 
-        logDeviceOperation(
-            "added.", type, id);
+        // Include television brand in the log
+
+        Television* television =
+            dynamic_cast<Television*>(device);
+
+        LightAdapter* adapter =
+            dynamic_cast<LightAdapter*>(device);
+
+        if (television != 0) {
+
+            std::ostringstream message;
+
+            message << television->getBrand()
+                    << " TV " << id
+                    << " added.";
+
+            logger.log(message.str());
+        }
+        else if (adapter != 0) {
+
+            logDeviceOperation(
+                "added via Chinese Light Adapter.",
+                type,
+                id);
+        }
+        else {
+
+            logDeviceOperation(
+                "added.", type, id);
+        }
     }
 
     return id;
@@ -249,12 +277,39 @@ std::vector<int> SmartHome::cloneDevices(
 
             modeManager.applyCurrentModeToDevice(
                 *device);
-        }
 
-        logDeviceOperation(
-            "added using Prototype.",
-            prototype.getType(),
-            ids[i]);
+            Television* television =
+                dynamic_cast<Television*>(device);
+
+            LightAdapter* adapter =
+                dynamic_cast<LightAdapter*>(device);
+
+            if (television != 0) {
+
+                std::ostringstream message;
+
+                message << television->getBrand()
+                        << " TV " << ids[i]
+                        << " added using Prototype.";
+
+                logger.log(message.str());
+            }
+            else if (adapter != 0) {
+
+                logDeviceOperation(
+                    "added using Prototype "
+                    "and Chinese Light Adapter.",
+                    prototype.getType(),
+                    ids[i]);
+            }
+            else {
+
+                logDeviceOperation(
+                    "added using Prototype.",
+                    prototype.getType(),
+                    ids[i]);
+            }
+        }
     }
 
     return ids;
@@ -323,13 +378,58 @@ bool SmartHome::removeDevice(
         return false;
     }
 
+    // Save device information before deletion
+
+    Device* device =
+        deviceManager.findDevice(type, id);
+
+    std::string televisionBrand;
+
+    bool isAdapter = false;
+
+    if (device != 0) {
+
+        Television* television =
+            dynamic_cast<Television*>(device);
+
+        if (television != 0) {
+
+            televisionBrand =
+                television->getBrand();
+        }
+
+        isAdapter =
+            dynamic_cast<LightAdapter*>(device)
+            != 0;
+    }
+
     bool removed =
         deviceManager.removeDevice(type, id);
 
     if (removed) {
 
-        logDeviceOperation(
-            "removed.", type, id);
+        if (!televisionBrand.empty()) {
+
+            std::ostringstream message;
+
+            message << televisionBrand
+                    << " TV " << id
+                    << " removed.";
+
+            logger.log(message.str());
+        }
+        else if (isAdapter) {
+
+            logDeviceOperation(
+                "(Chinese Light Adapter) removed.",
+                type,
+                id);
+        }
+        else {
+
+            logDeviceOperation(
+                "removed.", type, id);
+        }
     }
 
     return removed;
@@ -695,7 +795,7 @@ bool SmartHome::simulateFailure(
 
     message << getDeviceTypeName(type)
             << " " << id
-            << " failure";
+            << " failure.";
 
     logger.log(message.str());
 
@@ -713,4 +813,3 @@ bool SmartHome::simulateFailure(
 
     return !device->isActive();
 }
-
