@@ -8,6 +8,50 @@
 #include <sstream>
 #include <cctype>
 
+
+namespace {
+    std::string deviceLabel(DeviceType type, int id) {
+
+        std::ostringstream text;
+
+        switch (type) {
+            case LIGHT:
+                text << "Light";
+                break;
+
+            case CAMERA:
+                text << "Camera";
+                break;
+
+            case TV:
+                text << "TV";
+                break;
+
+            case SMOKE_DETECTOR:
+            case GAS_DETECTOR:
+                text << "Smoke and Gas Detector";
+                break;
+
+            case SOUND_SYSTEM:
+                text << "Sound System";
+                break;
+
+            case ALARM:
+                text << "Alarm";
+                break;
+
+            default:
+                text << "Device";
+                break;
+        }
+
+        text << " " << id;
+
+        return text.str();
+    }
+}
+
+
 // Constructor
 
 Menu::Menu(SmartHome& smartHome)
@@ -138,7 +182,7 @@ void Menu::showMainMenu() const {
                   ? "ENABLED" : "DISABLED")
               << std::endl;
 
-    std::cout << "\n1. Show System Status"
+    std::cout << "\n1. Get Home Status"
               << "\n2. Add Device"
               << "\n3. Remove Device"
               << "\n4. Power On Device"
@@ -479,66 +523,82 @@ void Menu::addCameras() {
 
 // Add television
 
+
 void Menu::addTV() {
 
-    std::cout << "\n--- TELEVISION CONFIGURATION ---"
-              << "\nS. Samsung"
-              << "\nL. LG"
-              << "\nB. Back"
-              << std::endl;
+    int quantity = readInt("Number of TVs: ");
 
-    char choice =
-        readChoice("Select TV brand: ");
+    if (!home.isRunning()) return;
 
-    if (!home.isRunning() || choice == 'B') {
+    if (quantity <= 0) {
+        std::cout << "Invalid quantity." << std::endl;
         return;
     }
 
-    std::string brand;
+    for (int i = 0; i < quantity && home.isRunning(); ++i) {
 
-    if (choice == 'S') {
-        brand = "Samsung";
-    }
-    else if (choice == 'L') {
-        brand = "LG";
-    }
-    else {
-
-        std::cout << "Invalid TV brand."
+        std::cout << "\n--- TELEVISION CONFIGURATION ---"
+                  << "\nS. Samsung"
+                  << "\nL. LG"
+                  << "\nB. Back"
                   << std::endl;
 
-        return;
-    }
+        char choice = readChoice("Select TV brand: ");
 
-    TVCreator creator(brand);
+        if (!home.isRunning() || choice == 'B') {
+            return;
+        }
 
-    int id = home.addDevice(
-        creator.createDevice());
+        while (home.isRunning() && choice != 'S' && choice != 'L') {
+            choice = readChoice("Please enter S, L or B: ");
 
-    if (id > 0) {
+            if (choice == 'B') return;
+        }
 
-        std::cout << "TV " << id
-                  << " added."
-                  << std::endl;
+        if (!home.isRunning()) return;
+
+        std::string brand = (choice == 'S') ? "Samsung" : "LG";
+
+        TVCreator creator(brand);
+
+        int id = home.addDevice(creator.createDevice());
+
+        if (id > 0) {
+            std::cout << brand << " Smart TV added."
+                      << std::endl;
+        }
     }
 }
+
 
 // Add detector family
 
+
 void Menu::addDetectors() {
 
-    std::string name =
-        readString("Detector family name: ");
+    int quantity = readInt("Number of detector families: ");
 
-    if (!home.isRunning()) {
+    if (!home.isRunning()) return;
+
+    if (quantity <= 0) {
+        std::cout << "Invalid quantity." << std::endl;
         return;
     }
 
-    home.addDetectors(name);
+    for (int i = 0; i < quantity && home.isRunning(); ++i) {
 
-    std::cout << "Smoke and gas detectors added."
-              << std::endl;
+        std::string name =
+            readString("Detector family name: ");
+
+        if (!home.isRunning()) return;
+
+        home.addDetectors(name);
+
+        std::cout << "Smoke and Gas Detector added."
+                  << std::endl;
+    }
 }
+
 
 // Device type selection
 
@@ -634,8 +694,9 @@ void Menu::removeDeviceMenu() {
 
     if (removed) {
 
-        std::cout << "Device removed successfully."
-                  << std::endl;
+        std::cout << deviceLabel(type, id)
+          << " removed."
+          << std::endl;
     }
     else {
 
@@ -685,10 +746,14 @@ void Menu::powerOnMenu() {
             home.powerOnDevice(type, id);
     }
 
-    std::cout << (result
-        ? "Device powered on."
-        : "Device could not be powered on.")
-        << std::endl;
+    if (result) {
+    std::cout << deviceLabel(type, id)
+              << " on" << std::endl;
+    }
+   else {
+    std::cout << "Device could not be powered on."
+              << std::endl;
+    }
 }
 
 // Power off
@@ -726,10 +791,14 @@ void Menu::powerOffMenu() {
     bool result =
         home.powerOffDevice(type, id);
 
-    std::cout << (result
-        ? "Device powered off."
-        : "Device could not be powered off.")
-        << std::endl;
+     if (result) {
+    std::cout << deviceLabel(type, id)
+              << " off" << std::endl;
+    }
+    else {
+    std::cout << "Device could not be powered off."
+              << std::endl;
+    }
 }
 
 // Change mode
@@ -1151,6 +1220,12 @@ void Menu::showAbout() const {
               << "\nOSTIM Technical University"
 
               << "\nSmart Home Management Simulation"
+              << "\n\nDevelopers:"
+                << "\nEylul Turhan"
+                << "\nMustafa Emre Basaran"
+                << "\nBatuhan Atalay"
+                << "\nOzgur Servan Tepe"
+                << "\nMert Keleş"
 
               << std::endl;
 }

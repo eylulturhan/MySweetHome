@@ -125,7 +125,7 @@ void SecuritySystem::handleMotion(
     TimedInput::waitSeconds(5);
 
     std::cout
-        << "Police is called (simulation)."
+        << "A call is placed to Police."
         << std::endl;
 
     logEvent("Police called (simulation).");
