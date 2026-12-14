@@ -124,6 +124,9 @@ void SecuritySystem::handleMotion(
 
     TimedInput::waitSeconds(5);
 
+    deviceManager.powerOffByType(LIGHT);
+
+    logEvent("Security lights turned off.");
     std::cout
         << "A call is placed to Police."
         << std::endl;

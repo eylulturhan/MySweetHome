@@ -3,6 +3,7 @@
 #include "../devices/Camera.h"
 #include "../devices/DeviceCreator.h"
 #include "../configuration/LightAdapter.h"
+#include "../devices/TV.h"
 
 #include <iostream>
 #include <sstream>
@@ -329,20 +330,9 @@ void Menu::addLights() {
         return;
     }
 
-    bool copyConfiguration = false;
-
-    if (quantity > 1) {
-
-        copyConfiguration = readYesNo(
-            "Copy configuration? (Y/N): ");
-    }
-
-    int configurations =
-        copyConfiguration ? 1 : quantity;
-
-    for (int i = 0;
-         i < configurations && home.isRunning();
-         ++i) {
+     for (int i = 0;
+     i < quantity && home.isRunning();
+     ++i) {
 
         std::cout << "\n--- LIGHT CONFIGURATION ---"
                   << std::endl;
@@ -380,6 +370,17 @@ void Menu::addLights() {
         if (!home.isRunning()) {
             return;
         }
+        bool copyConfiguration = false;
+
+    if (i == 0 && quantity > 1) {
+        copyConfiguration = readYesNo(
+        "Copy configuration? (Y/N): ");
+    }
+
+    if (!home.isRunning()) {
+       return;
+    }
+
 
         Device* prototype = 0;
 
@@ -407,9 +408,12 @@ void Menu::addLights() {
 
             delete prototype;
 
-            std::cout << ids.size()
-                      << " lights added."
-                      << std::endl;
+            for (unsigned int j = 0; j < ids.size(); ++j) {
+              std::cout << "Light " << ids[j]
+              << " added." << std::endl;
+            }
+
+        return;
         }
         else {
 
@@ -440,20 +444,9 @@ void Menu::addCameras() {
         return;
     }
 
-    bool copyConfiguration = false;
-
-    if (quantity > 1) {
-
-        copyConfiguration = readYesNo(
-            "Copy configuration? (Y/N): ");
-    }
-
-    int configurations =
-        copyConfiguration ? 1 : quantity;
-
     for (int i = 0;
-         i < configurations && home.isRunning();
-         ++i) {
+     i < quantity && home.isRunning();
+     ++i) {
 
         std::cout << "\n--- CAMERA CONFIGURATION ---"
                   << std::endl;
@@ -484,6 +477,16 @@ void Menu::addCameras() {
         if (!home.isRunning()) {
             return;
         }
+         bool copyConfiguration = false;
+
+        if (i == 0 && quantity > 1) {
+        copyConfiguration = readYesNo(
+        "Copy configuration? (Y/N): ");
+        }
+
+        if (!home.isRunning()) {
+        return;
+        }
 
         CameraCreator creator(
             name,
@@ -503,9 +506,12 @@ void Menu::addCameras() {
 
             delete prototype;
 
-            std::cout << ids.size()
-                      << " cameras added."
-                      << std::endl;
+            for (unsigned int j = 0; j < ids.size(); ++j) {
+                std::cout << "Camera " << ids[j]
+              << " added." << std::endl;
+            }
+
+        return;
         }
         else {
 
@@ -689,21 +695,34 @@ void Menu::removeDeviceMenu() {
 
     // SmartHome manages detector family removal
 
+    std::string label = deviceLabel(type, id);
+
+    if (type == TV) {
+
+         Television* television =
+        dynamic_cast<Television*>(
+            home.findDevice(type, id));
+
+        if (television != 0) {
+        label = television->getBrand() + " TV";
+         }
+    }
+
     bool removed =
-        home.removeDevice(type, id);
+         home.removeDevice(type, id);
 
     if (removed) {
 
-        std::cout << deviceLabel(type, id)
-          << " removed."
-          << std::endl;
+    std::cout << label
+              << " removed."
+              << std::endl;
     }
-    else {
+         else {
 
         std::cout << "Device could not be removed."
                   << std::endl;
+        }
     }
-}
 
 // Power on
 

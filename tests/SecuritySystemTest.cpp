@@ -133,11 +133,11 @@ int main() {
     assert(!Alarm::getInstance().isRinging());
     assert(Alarm::getInstance().isPoweredOn());
 
-    assert(manager.findDevice(LIGHT, 1)
-           ->isPoweredOn());
+    assert(!manager.findDevice(LIGHT, 1)
+       ->isPoweredOn());
 
-    assert(manager.findDevice(LIGHT, 2)
-           ->isPoweredOn());
+    assert(!manager.findDevice(LIGHT, 2)
+       ->isPoweredOn());
 
     std::cout << "[PASS] Security response completed."
               << std::endl;
