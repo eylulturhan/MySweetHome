@@ -1,8 +1,8 @@
-# My Sweet Home (MSH)
+# My Smart Home (MSH)
 
 ## Project Overview
 
-My Sweet Home (MSH) is a console-based smart home
+My Smart Home (MSH) is a console-based smart home
 management simulation developed in C++98 for the
 CENG 464 – Design Patterns with C++ course at
 OSTIM Technical University.
